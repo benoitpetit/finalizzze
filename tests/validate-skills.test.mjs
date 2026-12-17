@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const SCRIPT = new URL('../scripts/validate-skills.mjs', import.meta.url).pathname;
+
+function fixture(skills) {
+  const root = mkdtempSync(join(tmpdir(), 'finalizzze-'));
+  for (const [dir, content] of Object.entries(skills)) {
+    mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, dir, 'SKILL.md'), content);
+  }
+  return root;
+}
+function run(root) {
+  try { execFileSync(process.execPath, [SCRIPT, '--root', root], { encoding: 'utf8' }); return { code: 0, out: '' }; }
+  catch (e) { return { code: e.status, out: (e.stdout ?? '') + (e.stderr ?? '') }; }
+}
+const good = (name) => `---\nname: ${name}\ndescription: Does a thing. Use when the thing is needed.\n---\n\n# Body\n`;
+
+test('accepts a valid skill', () => {
+  const r = run(fixture({ 'my-skill': good('my-skill') }));
+  assert.equal(r.code, 0);
+});
+test('rejects name that differs from the directory', () => {
+  const r = run(fixture({ 'my-skill': good('other-skill') }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /FAIL my-skill: name/);
+});
+test('rejects a description without "Use when"', () => {
+  const r = run(fixture({ 'my-skill': '---\nname: my-skill\ndescription: Does a thing.\n---\n\n# Body\n' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /FAIL my-skill: description/);
+});
+test('rejects a skill without frontmatter', () => {
+  const r = run(fixture({ 'my-skill': '# just a body\n' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /FAIL my-skill: frontmatter/);
+});
+test('accepts an empty skills root', () => {
+  const r = run(fixture({}));
+  assert.equal(r.code, 0);
+});

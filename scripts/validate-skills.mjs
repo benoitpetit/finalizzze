@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// Structural validator for skills/<name>/SKILL.md.
+// Usage: node scripts/validate-skills.mjs [--root <dir>]
+import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+let root = 'skills';
+const i = args.indexOf('--root');
+if (i !== -1 && args[i + 1]) root = args[i + 1];
+
+const entries = existsSync(root)
+  ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory())
+  : [];
+
+let failures = 0;
+
+for (const dir of entries) {
+  let failed = false;
+  const fail = (reason) => { console.error(`FAIL ${dir}: ${reason}`); failed = true; };
+
+  const path = join(root, dir, 'SKILL.md');
+  if (!existsSync(path)) { fail('missing SKILL.md'); failures++; continue; }
+  const raw = readFileSync(path, 'utf8');
+
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!m) { fail('frontmatter block missing (--- ... ---)'); failures++; continue; }
+  const [, fm, body] = m;
+
+  const name = fm.match(/^name:\s*(.+?)\s*$/m)?.[1] ?? '';
+  const desc = fm.match(/^description:\s*(.+?)\s*$/m)?.[1] ?? '';
+
+  if (name !== dir) fail(`name "${name}" does not match directory "${dir}"`);
+  if (!desc) fail('description missing (single line required)');
+  else if (desc.length > 1024) fail(`description is ${desc.length} chars (max 1024)`);
+  else if (!/use when/i.test(desc)) fail('description must say when to use it ("Use when ...")');
+
+  if (!body.trim()) fail('empty body');
+
+  const lines = raw.split('\n').length;
+  if (lines > 500) console.warn(`WARN ${dir}: ${lines} lines (> 500, move details to references/)`);
+
+  if (failed) failures++;
+  else console.log(`ok ${dir}`);
+}
+
+console.log(`${entries.length} skill(s) checked, ${failures} failure(s)`);
+process.exit(failures ? 1 : 0);

@@ -1,0 +1,4 @@
+node_modules/
+.finalizzze/
+*.log
+.DS_Store

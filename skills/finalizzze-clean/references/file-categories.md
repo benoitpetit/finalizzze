@@ -5,7 +5,7 @@ Per category: typical patterns, the decision rule, and what the manifest reason 
 ## Build artifacts and caches
 
 - Patterns: `dist/`, `build/`, `out/`, `.next/`, `.turbo/`, `coverage/`, `*.tsbuildinfo`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `target/`, `bin/` (Go binaries), `*.o`, `*.so` when generated.
-- Rule: quarantine when tracked by git (untracked ones are already ignored - leave them). If removing them breaks a consumer (a checked-in `dist/` that is served), ask.
+- Rule: tracked build output (`dist/`, `build/`, `out/`, `target/`...) is a generated tree and is never quarantined wholesale: report it to the git phase (untrack + ignore) or regenerate it. Quarantine only individual parasite artifacts inside it (a stale sourcemap, a committed cache file) when clearly safe. If a checked-in `dist/` is served to consumers, ask first.
 - Reason: `generated artifact, rebuildable`.
 
 ## Temp, backup and editor files

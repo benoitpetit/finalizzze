@@ -13,7 +13,7 @@ Run each check and read its output; a claim without a fresh run is not a result:
 
 - **Checks**: the project's tests/build/typecheck/lint pass, or fail exactly as the Baseline did (same count, same names - no new failure, no silently fixed one).
 - **README matches reality**: every command, flag, env var and path it claims exists in the repo (`grep`, `--help`, file existence).
-- **No secrets** in tracked files (audit patterns; `gitleaks` if installed).
+- **No secrets** in tracked files - or in the scanned tree when there is no git (`scanned N files (no git)`); write `n/a` only if the scan was skipped, and say why.
 - **Quarantine**: every manifest entry has a disposition.
 - **Git**: `git status` clean on the working branch; the commit list reads like a story, not a dump.
 - **Docs**: LICENSE present, README pointer, CHANGELOG entry, no design doc left at the root.
@@ -28,9 +28,11 @@ Finalize `FINALIZZZE-REPORT.md` (template in `references/report-template.md`): i
 
 Present the manifest summary (count, total size, the notable items) and ask: **purge / restore / keep**.
 
-- Purge: only on explicit confirmation, then remove the timestamp dir(s).
+- Purge: only on explicit confirmation, then remove this run's timestamp dir.
 - Restore: put each chosen item back at its original path.
 - Keep: the quarantine stays gitignored and the report says where.
+
+Update each entry's disposition in `MANIFEST.md` (`purged` / `restored` / `kept`): the manifest is the record the report points to. Never touch a timestamp dir from a previous run without presenting it separately and getting its own confirmation.
 
 ## Report disposition
 

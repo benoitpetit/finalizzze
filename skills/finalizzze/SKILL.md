@@ -22,10 +22,10 @@ When not to use:
 
 1. Check git: `git rev-parse --is-inside-work-tree`.
    - Not a repo: propose `git init` plus a baseline commit. If the user declines, switch to read-only mode: run only the finalizzze-audit phase (read-only), write the report, mutate nothing.
-   - Dirty tree: commit the WIP on the working branch before anything else, never a silent stash.
-2. Create the working branch `finalizzze/<YYYY-MM-DD>`; reuse it if it already exists.
-3. Previous run: if `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it and append to it. Never overwrite the report or an old quarantine.
-4. Start the ledger (see below) with the initial state.
+2. Create the working branch `finalizzze/<YYYY-MM-DD>` first (git allows it from a dirty tree); reuse it if it already exists.
+3. Dirty tree: commit the WIP on that working branch, never a silent stash.
+4. Previous run: if `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it and append to it. Never overwrite the report or an old quarantine.
+5. Start the ledger (see below) with the initial state.
 
 ## Phases
 

@@ -26,6 +26,10 @@ Use the stack tool when installed (`knip`, `ts-prune` for JS/TS, `vulture` for P
 
 With git, a removal is a commit: it is recoverable. Quarantine is for whole files, not code lines. No git: ask before removing anything.
 
+## Whole-file quarantine
+
+Whole files removed by this phase follow the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<original-path>`, one entry appended to `MANIFEST.md` per move (path, reason, phase, disposition). Quote every path.
+
 ## Comment noise
 
 Remove comments that restate the code, stale comments that describe a previous version, commented-out code blocks, and AI-generated filler (`// This function does X` above a function named `doX`). Keep: why-comments, non-obvious invariants, TODOs that are real (or convert them to the report's remaining items).
@@ -37,7 +41,7 @@ A bug is found when evidence shows actual behavior differs from intended behavio
 1. **Reproduce**: a minimal case that shows the wrong behavior.
 2. **Test**: write the failing test that encodes the intended behavior (scaffold the runner first if the project has none, see `references/test-runners.md`).
 3. **Fix**: the smallest correct change.
-4. **Green**: the test passes and the whole suite stays green.
+4. **No new failure**: the new test passes and the suite has no new failure vs the Baseline.
 5. **Commit**: one `fix: ...` commit, separate from any cleanup.
 6. **Report**: commit, what was wrong, the test proving it.
 
@@ -51,10 +55,10 @@ When the project has no test runner at all, add the minimal one for the stack, o
 
 A manifest dep with zero import sites is a candidate: check scripts, configs and dynamic imports before removing. Removal is its own commit (`chore: drop unused dependency <name>`), with the lockfile updated by the package manager, never by hand.
 
-## Green after every batch
+## Checks after every batch
 
-Run tests, build, typecheck and lint as available after each batch. Red: fix the batch or revert it (`git checkout -- .` for the batch) before moving on. A task is not done because the diff looks right: it is done because the command ran and its output is green.
+Run tests, build, typecheck and lint as available after each batch and compare with the Baseline: no new failure, the same failing tests at most. A pre-existing failure is not a batch failure; do not repair unrelated Baseline failures the user declined to repair. New failure: fix or revert the batch (`git checkout -- .`) before moving on. A task is not done because the diff looks right: it is done because the command ran and its output shows no new failure.
 
 ## Done
 
-Each category clean or listed as remaining, every fix committed separately with its test, checks green, the report section updated.
+Each category clean or listed as remaining, every fix committed separately with its test, checks showing no new failure vs the Baseline, the report section updated.

@@ -1,6 +1,6 @@
 # Secrets patterns
 
-Scan tracked files only (`git ls-files -z | xargs -0 grep -nE '<pattern>'`), plus untracked env files as a note. Report `file:line` and a truncated value (first 6 chars + `…`).
+Scan tracked files (`git ls-files -z | xargs -0 grep -nE '<pattern>'`), plus untracked env files as a note. **No git** (read-only mode): scan the tree instead with `find . -type f` (excluding `.git`, vendored trees and the quarantine), and state `secrets: scanned N files (no git)` - never claim "no secrets" without a scan. `gitleaks detect --no-git` if installed. Report `file:line` and a truncated value (first 6 chars + `…`).
 
 ## High-confidence patterns
 

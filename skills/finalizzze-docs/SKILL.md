@@ -9,13 +9,15 @@ The user is the reader now, not the developer. Separate what the user needs from
 
 ## Doc classification
 
-Give every text doc a class (rules and signals in `references/doc-classification.md`):
+Give every text doc in the project's own tree a class (rules and signals in `references/doc-classification.md`). Skip vendored trees (`node_modules`, `vendor`, `.venv`, `dist`, `build`, `target`, `.git`): a README inside a dependency is not the project's doc.
 
 - **USER**: README, install, usage, FAQ, API reference for users.
 - **DESIGN**: specs, plans, architecture notes, agent outputs, decision logs.
 - **DEV**: build notes, scratch files, TODO dumps, debugging notes.
 
 USER docs stay (and get cleaned). DESIGN and DEV docs go to quarantine by default; if the user wants to keep them, `docs/archive/`. Content that is still useful to contributors moves to `CONTRIBUTING.md` or `docs/`. A README that is half design gets split: user part in the README, the rest archived.
+
+Moves go through the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<original-path>`, one `MANIFEST.md` entry per move (path, reason, phase, disposition). Quote every path: `mv -- "$src" "$dst"`.
 
 ## README gate
 

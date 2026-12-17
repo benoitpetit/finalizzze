@@ -51,9 +51,9 @@ Every path quoted, always: `mv -- "$src" "$dst"`, `find ... -print0 | while IFS=
 
 A file whose role is unclear goes to the "to decide" list of the report with a one-line question, not to quarantine. Guessing wrong on a file the user still needs costs more than one question.
 
-## Green after every batch
+## Checks after every batch
 
-Run the project's checks (test/build/typecheck as available) after each batch. Red: fix the batch or revert it before moving on.
+Run the project's checks (test/build/typecheck as available) after each batch and compare with the Baseline: no new failure, the same failing tests at most. A pre-existing failure is not a batch failure - never repair unrelated Baseline failures the user declined to repair. New failure: fix the batch or revert it before moving on. No Baseline recorded: any red counts as new.
 
 ## Done
 

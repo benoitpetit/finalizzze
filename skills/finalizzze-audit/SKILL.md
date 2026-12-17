@@ -50,7 +50,7 @@ That is the Baseline. It is frozen for the whole run: the final state must eithe
 
 ## Secrets scan
 
-Scan tracked files with the patterns from `references/secrets-patterns.md`; if `gitleaks` or `trufflehog` is installed, run it too. Report `file:line` only, with the matched value truncated (first 6 chars + `…`). Never print a full secret, never rewrite anything: the recommendation goes in the plan.
+Scan tracked files with the patterns from `references/secrets-patterns.md`; if `gitleaks` or `trufflehog` is installed, run it too. No git (read-only mode): scan the tree with `find` and report `scanned N files (no git)`. Report `file:line` only, with the matched value truncated (first 6 chars + `…`). Never print a full secret, never rewrite anything: the recommendation goes in the plan.
 
 ## Degrade gracefully
 

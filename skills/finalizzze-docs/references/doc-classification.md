@@ -1,5 +1,7 @@
 # Doc classification: USER, DESIGN, DEV
 
+Only the project's own docs: never walk vendored trees (`node_modules`, `vendor`, `.venv`, `dist`, `build`, `target`, `.git`) - a markdown file inside a dependency is not a project doc.
+
 Read the document, not its name. A `docs/architecture.md` can be user-facing (if users integrate it); a `README.md` can be pure design.
 
 ## Signals

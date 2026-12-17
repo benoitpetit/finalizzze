@@ -44,3 +44,19 @@ test('accepts an empty skills root', () => {
   const r = run(fixture({}));
   assert.equal(r.code, 0);
 });
+
+const router = (body) => `---\nname: finalizzze\ndescription: Routes cleanup phases. Use when a repo must be finalized.\n---\n\n# Router\n\n${body}\n`;
+
+test('rejects a sub-skill mentioned by the router but missing', () => {
+  const r = run(fixture({ finalizzze: router('Then load finalizzze-ghost.') }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /FAIL finalizzze: unknown sub-skill finalizzze-ghost/);
+});
+test('rejects a sub-skill directory not referenced by the router', () => {
+  const r = run(fixture({
+    finalizzze: router('Nothing here.'),
+    'finalizzze-orphan': good('finalizzze-orphan'),
+  }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /FAIL finalizzze-orphan: not referenced by the finalizzze router/);
+});

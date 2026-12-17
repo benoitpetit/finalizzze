@@ -44,5 +44,20 @@ for (const dir of entries) {
   else console.log(`ok ${dir}`);
 }
 
+// Cross-check: the router must reference exactly the existing sub-skills.
+const routerPath = join(root, 'finalizzze', 'SKILL.md');
+if (existsSync(routerPath)) {
+  const mentioned = new Set(
+    (readFileSync(routerPath, 'utf8').match(/finalizzze-[a-z-]+/g) ?? []).map((s) => s.replace(/-+$/, '')),
+  );
+  const subDirs = entries.filter((d) => d.startsWith('finalizzze-'));
+  for (const name of mentioned) {
+    if (!subDirs.includes(name)) { console.error(`FAIL finalizzze: unknown sub-skill ${name}`); failures++; }
+  }
+  for (const dir of subDirs) {
+    if (!mentioned.has(dir)) { console.error(`FAIL ${dir}: not referenced by the finalizzze router`); failures++; }
+  }
+}
+
 console.log(`${entries.length} skill(s) checked, ${failures} failure(s)`);
 process.exit(failures ? 1 : 0);

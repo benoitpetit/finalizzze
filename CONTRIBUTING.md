@@ -1,0 +1,36 @@
+# Contributing
+
+## Setup
+
+- Node.js 20+.
+- Nothing to install: zero dependencies.
+
+## Checks
+
+Run both before sending anything:
+
+```bash
+npm test          # validator + installer tests (node --test)
+npm run validate  # structural check of skills/
+```
+
+## Changing a skill
+
+- Each skill lives in `skills/<name>/SKILL.md`; the frontmatter `name` must equal the directory name.
+- The `description` is one line, ends with what it is for, and contains "Use when ..." - that is what the agent harness matches on.
+- Keep SKILL.md under ~500 lines; long checklists and templates go in `skills/<name>/references/`.
+- The router `skills/finalizzze/SKILL.md` must reference exactly the sub-skills that exist: the validator fails on a dangling or an orphan reference.
+- English content; the agent speaks the user's language at runtime.
+
+## Tests
+
+`tests/validate-skills.test.mjs` and `tests/install.test.mjs` run with `node --test`. Every behavior change comes with a test (write it first, watch it fail).
+
+## Commits
+
+Small and logical, prefixed like `feat:`, `fix:`, `docs:`, `chore:`, `clean:`. One concern per commit.
+
+## Never
+
+- Commit a secret (`.env`, tokens). The suite flags them; do the same.
+- Push to someone else's branch or rewrite shared history.

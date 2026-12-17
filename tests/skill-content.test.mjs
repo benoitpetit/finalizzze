@@ -22,9 +22,11 @@ for (const skill of ['finalizzze-clean', 'finalizzze-code']) {
 // 2. The router commits the WIP on the working branch, never before it exists.
 test('router: the working branch is created before the WIP commit', () => {
   const s = read('skills/finalizzze/SKILL.md');
-  const branch = s.indexOf('finalizzze/<YYYY-MM-DD>');
-  assert.ok(branch !== -1, 'branch name missing');
-  assert.ok(branch < s.indexOf('WIP'), 'branch must be created before the WIP commit');
+  const branch = s.indexOf('Create the working branch');
+  const wip = s.indexOf('commit the WIP');
+  assert.ok(branch !== -1, 'branch creation step missing');
+  assert.ok(wip !== -1, 'WIP commit step missing');
+  assert.ok(branch < wip, 'branch must be created before the WIP commit');
 });
 
 // 3. Every skill that moves files in or out of the quarantine keeps the manifest.
@@ -35,6 +37,16 @@ for (const skill of ['finalizzze-clean', 'finalizzze-code', 'finalizzze-docs', '
 }
 test('docs: quarantine paths are quoted', () => {
   assert.match(read('skills/finalizzze-docs/SKILL.md'), /[Qq]uote/);
+});
+
+// 6. Read-only mode is threaded through the router and the report.
+test('router: read-only mode is explicit (git checks marked n/a)', () => {
+  assert.match(read('skills/finalizzze/SKILL.md'), /n\/a \(no git\)/);
+});
+
+// 10. The docs phase leaves gitignored docs alone unless asked.
+test('docs: gitignored docs are left alone unless asked', () => {
+  assert.match(read('skills/finalizzze-docs/SKILL.md'), /gitignored/i);
 });
 
 // 4. The secrets scan works without git (read-only mode).

@@ -6,8 +6,13 @@ import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 let root = 'skills';
+let explicitRoot = false;
 const i = args.indexOf('--root');
-if (i !== -1 && args[i + 1]) root = args[i + 1];
+if (i !== -1 && args[i + 1]) { root = args[i + 1]; explicitRoot = true; }
+if (explicitRoot && !existsSync(root)) {
+  console.error(`FAIL: --root does not exist: ${root}`);
+  process.exit(1);
+}
 
 const entries = existsSync(root)
   ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory())

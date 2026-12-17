@@ -4,8 +4,9 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const SCRIPT = new URL('../scripts/validate-skills.mjs', import.meta.url).pathname;
+const SCRIPT = fileURLToPath(new URL('../scripts/validate-skills.mjs', import.meta.url));
 
 function fixture(skills) {
   const root = mkdtempSync(join(tmpdir(), 'finalizzze-'));
@@ -43,6 +44,13 @@ test('rejects a skill without frontmatter', () => {
 test('accepts an empty skills root', () => {
   const r = run(fixture({}));
   assert.equal(r.code, 0);
+});
+
+test('rejects a nonexistent explicit --root', () => {
+  const missing = join(mkdtempSync(join(tmpdir(), 'finalizzze-')), 'nope');
+  const r = run(missing);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /does not exist/);
 });
 
 const router = (body) => `---\nname: finalizzze\ndescription: Routes cleanup phases. Use when a repo must be finalized.\n---\n\n# Router\n\n${body}\n`;

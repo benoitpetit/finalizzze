@@ -9,7 +9,7 @@ The user is the reader now, not the developer. Separate what the user needs from
 
 ## Doc classification
 
-Give every text doc in the project's own tree a class (rules and signals in `references/doc-classification.md`). Skip vendored trees (`node_modules`, `vendor`, `.venv`, `dist`, `build`, `target`, `.git`): a README inside a dependency is not the project's doc.
+Give every text doc in the project's own tree a class (rules and signals in `references/doc-classification.md`). Skip vendored trees (`node_modules`, `vendor`, `.venv`, `dist`, `build`, `target`, `.git`): a README inside a dependency is not the project's doc. Skip gitignored docs too (the ignore rules handle them) unless the user explicitly asks to triage them.
 
 - **USER**: README, install, usage, FAQ, API reference for users.
 - **DESIGN**: specs, plans, architecture notes, agent outputs, decision logs.

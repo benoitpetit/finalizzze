@@ -21,7 +21,7 @@ When not to use:
 ## Setup (always first)
 
 1. Check git: `git rev-parse --is-inside-work-tree`.
-   - Not a repo: propose `git init` plus a baseline commit. If the user declines, switch to read-only mode: run only the finalizzze-audit phase (read-only), write the report, mutate nothing.
+   - Not a repo: propose `git init` plus a baseline commit. If the user declines, switch to read-only mode: run only the finalizzze-audit phase (read-only), write the report, mutate nothing. In read-only mode: no working branch, no WIP commit, no quarantine; the report stays at the repo root and git checks are marked `n/a (no git)`.
 2. Create the working branch `finalizzze/<YYYY-MM-DD>` first (git allows it from a dirty tree); reuse it if it already exists.
 3. Dirty tree: commit the WIP on that working branch, never a silent stash.
 4. Previous run: if `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it and append to it. Never overwrite the report or an old quarantine.

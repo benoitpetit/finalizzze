@@ -1,8 +1,60 @@
 ---
 name: finalizzze-code
-description: Code hygiene and proven bug fixes. Use when the finalizzze run needs its code phase.
+description: Code hygiene and proven bug fixes for a repo about to be finalized. Use when the finalizzze run needs its code phase, or to remove dead code and fix bugs with tests in any project.
 ---
 
 # finalizzze-code
 
-Placeholder: the code hygiene phase of the finalizzze suite (filled by the suite build).
+Clean the code itself: what is dead, what lies in comments, what is duplicated, and what is actually broken. Every change leaves the repo greener than you found it.
+
+## Order of work
+
+1. Dead code
+2. Unused dependencies
+3. Duplicated utilities
+4. Comment noise
+5. Naming and consistency
+6. Bug fixes (last, each one isolated)
+
+Stop a category when it is clean; do not gold-plate. One batch = one commit.
+
+## Dead code
+
+Use the stack tool when installed (`knip`, `ts-prune` for JS/TS, `vulture` for Python, `staticcheck` for Go, `cargo udeps` for Rust), else the heuristics in `references/dead-code.md`. Remove only what is provably unreferenced; never remove public API surface (exports of a library, CLI commands, routes) without asking. When in doubt, the "to decide" list of the report.
+
+## Line-level removals
+
+With git, a removal is a commit: it is recoverable. Quarantine is for whole files, not code lines. No git: ask before removing anything.
+
+## Comment noise
+
+Remove comments that restate the code, stale comments that describe a previous version, commented-out code blocks, and AI-generated filler (`// This function does X` above a function named `doX`). Keep: why-comments, non-obvious invariants, TODOs that are real (or convert them to the report's remaining items).
+
+## Bug fix protocol
+
+A bug is found when evidence shows actual behavior differs from intended behavior: a failing check, a manual repro, or a read of the code with the intent clear.
+
+1. **Reproduce**: a minimal case that shows the wrong behavior.
+2. **Test**: write the failing test that encodes the intended behavior (scaffold the runner first if the project has none, see `references/test-runners.md`).
+3. **Fix**: the smallest correct change.
+4. **Green**: the test passes and the whole suite stays green.
+5. **Commit**: one `fix: ...` commit, separate from any cleanup.
+6. **Report**: commit, what was wrong, the test proving it.
+
+If the intended behavior is ambiguous, ask the user with the details needed to decide (the two behaviors, their consequences, your recommendation). Never silently change behavior.
+
+## Test runner scaffolding
+
+When the project has no test runner at all, add the minimal one for the stack, only to prove fixes: `node:test` (or the project's framework if one is already declared), `pytest`, `go test`, `cargo test`. Details in `references/test-runners.md`. Never migrate an existing runner.
+
+## Unused dependencies
+
+A manifest dep with zero import sites is a candidate: check scripts, configs and dynamic imports before removing. Removal is its own commit (`chore: drop unused dependency <name>`), with the lockfile updated by the package manager, never by hand.
+
+## Green after every batch
+
+Run tests, build, typecheck and lint as available after each batch. Red: fix the batch or revert it (`git checkout -- .` for the batch) before moving on. A task is not done because the diff looks right: it is done because the command ran and its output is green.
+
+## Done
+
+Each category clean or listed as remaining, every fix committed separately with its test, checks green, the report section updated.

@@ -2,3 +2,7 @@ node_modules/
 .finalizzze/
 *.log
 .DS_Store
+
+# local tooling state
+.skillgraph/
+.superpowers/

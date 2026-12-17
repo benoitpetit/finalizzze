@@ -1,8 +1,70 @@
 ---
 name: finalizzze-audit
-description: Read-only inventory and prioritized plan for a repo about to be finalized. Use when the finalizzze run needs its audit phase.
+description: Read-only inventory, red baseline and prioritized plan for a repo about to be finalized. Use when the audit phase of a finalizzze run is needed, or to diagnose a messy repo before cleaning it.
 ---
 
 # finalizzze-audit
 
-Placeholder: the read-only audit phase of the finalizzze suite (filled by the suite build).
+Read the repo and describe it honestly: what is there, what is wrong, what is red. You produce the map the rest of the run works from.
+
+## Read-only guarantee
+
+No mutation: no edit, no move, no delete, no commit, no quarantine, no install, no dependency change. The only thing you write is the audit section of the finalizzze report. If you find yourself wanting to fix something, write it in the plan instead.
+
+## Stack detection
+
+Check the repo root (and each workspace folder of a monorepo) for manifests:
+
+| Manifest | Stack |
+|---|---|
+| `package.json` | JS/TS (check for `tsconfig.json`, framework deps) |
+| `pyproject.toml`, `setup.py`, `requirements.txt` | Python |
+| `go.mod` | Go |
+| `Cargo.toml` | Rust |
+| none of them | generic (still audit: docs, git, structure) |
+
+Several manifests in different directories: it is a monorepo or a mixed repo. Note each component with its path and stack; never average them.
+
+## Inventory
+
+Walk the areas below (the full per-area checklist lives in `references/inventory.md`):
+
+- **Structure**: top-level layout, parasite files, empty dirs, committed artifacts, suspicious names, huge files.
+- **Git state**: repo present, branch, dirty, untracked, tracked-but-ignored, ignored-but-present, merge markers.
+- **Docs**: README/LICENSE/CHANGELOG/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT present or not; every scattered markdown file as a classification candidate (user doc / design / dev notes).
+- **Code and deps**: dead-file candidates, unused dependency signals, TODO/FIXME counts, commented-out code, committed generated files, env files.
+- **Tests and CI**: test files, runner config, CI workflows.
+- **Build health** (next section).
+
+Skip vendored trees everywhere: `node_modules`, `.venv`, `vendor`, `dist`, `build`, `target`, `.git`. Never walk them, never sample them.
+
+## Baseline: the red state
+
+Run the project's existing checks, as the stack provides them (`npm test`, `pytest`, `go test ./...`, `cargo test`, plus build/typecheck/lint scripts found in the manifest) and record exactly:
+
+- the command run,
+- the exit code,
+- the failing test names or the first error line.
+
+That is the Baseline. It is frozen for the whole run: the final state must either be green, or have no more failures than the Baseline. Never repair the Baseline silently, and never present a pre-existing failure as a new one.
+
+## Secrets scan
+
+Scan tracked files with the patterns from `references/secrets-patterns.md`; if `gitleaks` or `trufflehog` is installed, run it too. Report `file:line` only, with the matched value truncated (first 6 chars + `…`). Never print a full secret, never rewrite anything: the recommendation goes in the plan.
+
+## Degrade gracefully
+
+A missing tool is never fatal: write `skipped: <tool> not installed` in the report and continue with the next check. Same for a check that cannot run on this repo (no tests, no CI): note it as absent, not as failed.
+
+## Previous run
+
+If `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it first: append to the existing report, keep the old Baseline if it is still valid, and never overwrite an old quarantine. A previous run's remaining items are audited first.
+
+## Output
+
+Two things, in this order:
+
+1. **Audit section** for `FINALIZZZE-REPORT.md`: stack(s), git state, Baseline, secrets found, and a 5-10 line summary of the state.
+2. **Prioritized plan**, P0 (must fix before public push: secrets, red tests, broken build, tracked junk), P1 (should fix: docs pollution, dead code, missing license/changelog), P2 (nice to have: naming, structure). Each item: `what - why - phase owner (clean/code/docs/git) - reversible? yes/no`.
+
+Then stop at the gate: present the plan, ask the user to confirm the scope and to decide on the pre-existing failures (repair them or only guarantee no regression, default: no regression).

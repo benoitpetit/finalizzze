@@ -111,3 +111,10 @@ test('contributor commands and CI versions match the manifest', () => {
   assert.match(read('.github/workflows/ci.yml'), /node:\s*\[20,\s*22,\s*24,\s*26\]/);
   assert.match(read('.github/workflows/ci.yml'), /shellcheck scripts\/install\.sh/);
 });
+
+test('README documents the ecosystem integrations', () => {
+  assert.match(readme, /## Works with/);
+  for (const tool of ['Superpowers', 'Ponytail', 'Gorail', 'Humanizer', 'Vigie', 'Hermes']) {
+    assert.match(readme, new RegExp(`\\b${tool}\\b`), `${tool} missing from the ecosystem section`);
+  }
+});

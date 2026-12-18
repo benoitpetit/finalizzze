@@ -129,6 +129,17 @@ Nothing is pushed: the push stays your decision.
 
 A `finalizzze.config.json` at the project root sets the profile (`quick`, `standard`, `strict`), the check commands, protected paths and the docs language; the profile rules are in `skills/finalizzze/references/config.md`.
 
+## Works with
+
+finalizzze reuses these tools when they are installed, and works without them:
+
+- **Superpowers** - development methodology (brainstorm, plan, execute, review); finalizzze closes the cycle.
+- **Ponytail** - keeps the changes small and the complexity down while cleaning.
+- **Gorail** - Go-specific guardrails and checks for Go projects.
+- **Humanizer** - prose quality for the final docs pass.
+- **Vigie** - monitoring and maintenance once the repository is live.
+- **Hermes Agent** - runs the suite end to end (any Agent Skills client works, see the client table above).
+
 ## Safety
 
 - Removed files go to `.finalizzze/quarantine/<timestamp>/` with a JSON manifest (SHA-256 per item, restore and purge history); they are purged only on explicit confirmation.

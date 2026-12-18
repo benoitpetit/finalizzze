@@ -10,7 +10,7 @@ It exists for the end of a vibe-coding session: the project works, but files are
 
 - An AI client that loads Agent Skills (see the client table below).
 - bash 3.2+ (the installer; macOS's default bash is fine).
-- Node.js 20+ optional: the installer runs the skill validator before installing when Node is available, and the repository's tests/validator need it.
+- Node.js 20+ for the npm install path and for the tests/validator (the bash installer itself works without it).
 - `zip` (or `python3`) only for `--bundle` (Claude Desktop / claude.ai uploads).
 
 ## Install

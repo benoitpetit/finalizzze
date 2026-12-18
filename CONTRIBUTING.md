@@ -9,11 +9,12 @@ By participating, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Checks
 
-Run both before sending anything:
+Run these before sending anything:
 
 ```bash
-npm test          # validator + installer tests (node --test)
-npm run validate  # structural check of skills/
+npm test               # node --test: installer, README claims, core commands, evals scoring, npm package
+npm run validate       # structural check of skills/
+npm run evals:validate # the eval fixtures are well formed
 ```
 
 ## Changing a skill
@@ -26,7 +27,9 @@ npm run validate  # structural check of skills/
 
 ## Tests
 
-`tests/validate-skills.test.js`, `tests/install.test.js`, `tests/skill-content.test.js` and `tests/readme.test.js` run with `node --test`. Every behavior change comes with a test (write it first, watch it fail). The installer tests cover every supported client path, aliases, auto-detection, conflicts and the Claude Desktop bundles; the README test checks its claims against the installer and the source tree.
+All `tests/*.test.js` files run with `node --test`. Every behavior change comes with a test (write it first, watch it fail). The installer tests cover every supported client path, aliases, auto-detection, conflicts and the Claude Desktop bundles; the README test checks its claims against the installer and the source tree; the core tests spawn the real CLI on real fixtures; the eval scoring is tested on synthetic worktrees.
+
+The core CLI can be driven by hand: `npm run core -- --help` (or `node skills/finalizzze/core/cli.js <command>`).
 
 ## Client compatibility
 

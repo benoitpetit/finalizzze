@@ -111,6 +111,14 @@ test('checks compare: a Baseline command that was not rerun is missing, a curren
   assert.equal(out2.changed.length, 1);
 });
 
+test('checks compare ignores output differences between two green runs', () => {
+  const base = writeRecord([cmd({ outputSha256: 'a' })]);
+  const cur = writeRecord([cmd({ outputSha256: 'b' })]);
+  const out = JSON.parse(run('compare', '--baseline', base, '--current', cur, '--json').stdout);
+  assert.equal(out.status, 'same');
+  assert.deepEqual(out.changed, []);
+});
+
 test('checks compare tolerates records without a failing array', () => {
   const bare = (o) => ({ command: 'npm test', cwd: '.', exitCode: 1, durationMs: 1, outputSha256: 'a', outputTail: '', ...o });
   const base = writeRecord([bare()]);

@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+### Fixed
+
+- `checks compare` no longer flags a green command whose output differs only by timings.
+
 ## [2.1.2] - 2026-12-18
 
 ### Fixed

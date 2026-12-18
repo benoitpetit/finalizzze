@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+const allSkillMarkdown = () => readdirSync(join(ROOT, 'skills')).map((d) => join(ROOT, 'skills', d, 'SKILL.md'));
 
 for (const skill of ['finalizzze-clean', 'finalizzze-code']) {
   test(`${skill}: red state is judged against the Baseline, not "green"`, () => {
@@ -140,4 +142,14 @@ test('docs: MAINTAINER documents are protected from quarantine', () => {
     assert.match(c, new RegExp(signal, 'i'), `${signal} must be an explicit MAINTAINER signal`);
   }
   assert.match(c, /never[^.\n]*quarantin/i);
+});
+
+test('every core command referenced by a skill exists in the core CLI', () => {
+  const help = execFileSync(process.execPath, [join(ROOT, 'skills/finalizzze/core/cli.mjs'), '--help'], { encoding: 'utf8' });
+  const mentions = new Set();
+  for (const f of allSkillMarkdown()) {
+    for (const m of readFileSync(f, 'utf8').matchAll(/core\/cli\.mjs ([a-z-]+)/g)) mentions.add(m[1]);
+  }
+  assert.ok(mentions.size > 0, 'no skill references the core');
+  for (const c of mentions) assert.match(help, new RegExp(`\\b${c}\\b`), `${c} is referenced but not implemented`);
 });

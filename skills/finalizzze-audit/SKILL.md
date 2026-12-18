@@ -52,11 +52,15 @@ Run the project's existing checks, as the stack provides them (`npm test`, `pyte
 
 That is the Baseline. It is frozen for the whole run: the final state must either be green, or have no more failures than the Baseline. Never repair the Baseline silently, and never present a pre-existing failure as a new one.
 
+Record it with the core when available: `node <finalizzze-skill-dir>/core/cli.mjs checks run -- <command...> --out .finalizzze/checks-baseline.json`.
+
 ## Secrets scan
 
 Scan tracked files with the patterns from `references/secrets-patterns.md`; if `gitleaks` or `trufflehog` is installed, run it too. No git (read-only mode): scan the tree with `find` and report `scanned N files (no git)`. Report `file:line` only, with the matched value truncated (first 6 chars + `…`). Never print a full secret, never rewrite anything: the recommendation goes in the plan.
 
 History is part of the check before a public push: scan `git log -p --all` with the same patterns (or `gitleaks detect`), and report commit ranges with truncated values. If neither the tool nor the scan ran, the report says so, and the verdict cannot be READY for a public push.
+
+The core does the same scan deterministically: `node <finalizzze-skill-dir>/core/cli.mjs secret-scan --json` (add `--history` when the profile requires it), redirected to `.finalizzze/secrets.json`.
 
 ## Degrade gracefully
 

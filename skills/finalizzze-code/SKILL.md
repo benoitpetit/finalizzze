@@ -28,7 +28,7 @@ With git, a removal is a commit: it is recoverable. Quarantine is for whole file
 
 ## Whole-file quarantine
 
-Whole files removed by this phase follow the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<original-path>`, one entry appended to `MANIFEST.md` per move (path, reason, phase, disposition). Quote every path. Use the run's existing timestamp directory when one exists.
+Whole files removed by this phase follow the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<original-path>`, one entry appended to `MANIFEST.md` per move (path, reason, phase, disposition). Quote every path. Use the run's existing timestamp directory when one exists. With the core available: `node <finalizzze-skill-dir>/core/cli.mjs quarantine move <path...> --reason R --phase code`.
 
 ## Comment noise
 

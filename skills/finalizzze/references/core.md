@@ -1,0 +1,37 @@
+# The deterministic core
+
+The core is a small zero-dependency Node CLI shipped with the router skill: `core/cli.mjs`, next to this skill's `SKILL.md`. It performs the mechanical operations the skills would otherwise do by hand, and its output is the evidence recorded in `.finalizzze/` and in the report.
+
+Run it from the project being finalized:
+
+```bash
+node <finalizzze-skill-dir>/core/cli.mjs <command> [options]
+```
+
+The harness gives each skill its base directory; the core lives in the finalizzze router's.
+
+## Commands
+
+| Command | Used by | What it does |
+|---|---|---|
+| `secret-scan [--path DIR] [--history] [--json]` | audit, git, router | Scans the tree (and, with `--history`, every commit) for the high-confidence secret patterns. Exit 1 on findings; values are truncated. |
+| `checks run -- <command...> [--out FILE]` | audit | Runs the project checks and records exit codes, durations, output fingerprints and failing test names. |
+| `checks run --config FILE [--out FILE]` | audit | Same, from `finalizzze.config.json` (`{"checks": [...]}`). |
+| `checks compare --baseline FILE --current FILE` | report | Compares two records: `same`, `no-regression`, `new-failure` (exit 1) or `fixed`. |
+| `quarantine move <path...> --reason R --phase P [--run ID]` | clean, code, docs | Moves files to `.finalizzze/quarantine/<run>/` and records them in `manifest.json` (plus a generated `MANIFEST.md`). |
+| `quarantine list / verify / restore / reconcile / purge` | report | Inspects, proves, restores or purges the quarantine. Purge keeps the manifest in `.../purged/<run>.json`. |
+| `verdict [--from .finalizzze] [--profile P] [--json] [--strict]` | report | Computes `READY` / `NO_REGRESSION` / `UNVERIFIED` / `BLOCKED` from the recorded evidence. |
+| `report [--from .finalizzze] [--json-out FILE] [--md-append FILE]` | report | Aggregates the evidence into the machine report and appends a `## Verification (machine)` section to the Markdown report. |
+
+## Evidence conventions
+
+The skills write the core's output to fixed paths so the verdict can read it:
+
+- `.finalizzze/checks-baseline.json` - `checks run --out` at the start of the run.
+- `.finalizzze/checks-current.json` - `checks run --out` after the last change.
+- `.finalizzze/secrets.json` - `secret-scan --json` redirected (tree, and `--history` when required).
+- `.finalizzze/report.json` - `report --json-out`.
+
+## Fallback
+
+If Node is not available (the installer itself works without it), follow the manual procedure written in each skill and record `core: skipped (node not found)` in the report. The core is a proof, never a new single point of failure.

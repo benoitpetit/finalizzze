@@ -18,7 +18,7 @@ Give every text doc in the project's own tree a class (rules and signals in `ref
 
 USER docs stay (and get cleaned). MAINTAINER docs stay in place (or `docs/` for maintainers) and are listed in the report. DESIGN and DEV docs go to quarantine by default; if the user wants to keep them, `docs/archive/`. Content that is still useful to contributors moves to `CONTRIBUTING.md` or `docs/` only after verifying it still matches the code. A README that is half design gets split: user part in the README, the rest quarantined. Never leave a design, plan or spec reference in user docs.
 
-Moves go through the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<original-path>`, one `MANIFEST.md` entry per move (path, reason, phase, disposition). Quote every path: `mv -- "$src" "$dst"`.
+Moves go through the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<original-path>`, one `MANIFEST.md` entry per move (path, reason, phase, disposition). Quote every path: `mv -- "$src" "$dst"`. With the core available: `node <finalizzze-skill-dir>/core/cli.mjs quarantine move <path...> --reason R --phase docs`.
 
 ## README gate
 

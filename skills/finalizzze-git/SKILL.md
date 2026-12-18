@@ -36,7 +36,7 @@ The working file is never deleted. One commit (`chore: untrack ignored files`), 
 
 ## Secrets re-check
 
-Before a public push, re-scan the tracked files with the audit patterns, and scan the history: `gitleaks detect --no-banner` when available, else `git log -p --all` filtered with the same patterns. Report only: `file:line` or commit range, a truncated value, and a recommendation (rotate, untrack, move to .env). Never rewrite history, never delete a file yourself. A history scan that did not run forbids the READY verdict for a public push.
+Before a public push, re-scan the tracked files with the audit patterns, and scan the history: `gitleaks detect --no-banner` when available, else `git log -p --all` filtered with the same patterns. With the core available: `node <finalizzze-skill-dir>/core/cli.mjs secret-scan --history`. Report only: `file:line` or commit range, a truncated value, and a recommendation (rotate, untrack, move to .env). Never rewrite history, never delete a file yourself. A history scan that did not run forbids the READY verdict for a public push.
 
 ## Branch and commits
 

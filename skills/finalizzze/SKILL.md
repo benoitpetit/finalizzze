@@ -69,6 +69,19 @@ A gate is a short message plus one specific question, written in the user's lang
 
 Never ask "should I continue?" between phases: the plan was validated. Only the gates stop you.
 
+## Non-interactive mode (CI)
+
+With `--non-interactive` (or when the user asks for a CI run), gates never wait. Resolve each one by the safest default and record it in the report:
+
+- ambiguous file or doc: keep it, list it in "to decide";
+- ambiguous fix: skip it, list it in Remaining;
+- README draft: write it into the report only, never overwrite the README;
+- license: keep the existing one, never choose;
+- quarantine purge: never;
+- report disposition: keep.
+
+The verdict is printed and `core/cli.mjs verdict --strict` gives the exit code (0 READY, 1 BLOCKED, 3 otherwise).
+
 ## Handoff contract
 
 Invoke a sub-skill through the harness skill mechanism (the same one that loaded this skill), one phase at a time, with:

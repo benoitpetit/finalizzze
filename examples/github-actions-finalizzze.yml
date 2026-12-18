@@ -1,0 +1,31 @@
+# Example: non-interactive finalizzze audit in CI.
+# finalizzze never pushes, deploys or publishes: this job audits and reports only.
+name: finalizzze audit
+
+on:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # 1. Install the finalizzze skills for your agent (or use an image that ships them).
+      # 2. Replace this step with your agent's headless command, for example:
+      #      opencode run "finalizzze this repo, non-interactive"
+      #      hermes -p "finalizzze this repo, non-interactive"
+      - name: Agent audit
+        run: echo "Configure the headless agent command here"
+
+      # 3. Gate on the machine verdict once the run wrote its evidence in .finalizzze/.
+      - name: Verdict gate
+        run: |
+          if [ -f .finalizzze/secrets.json ]; then
+            node skills/finalizzze/core/cli.mjs verdict --strict
+          else
+            echo "No evidence produced; nothing to gate."
+          fi

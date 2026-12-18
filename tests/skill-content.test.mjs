@@ -160,3 +160,11 @@ test('audit: monorepo workspace manifests are part of the inventory', () => {
     assert.ok(inv.includes(manifest), `${manifest} missing from the workspace detection`);
   }
 });
+
+test('router: non-interactive mode resolves every gate and never purges', () => {
+  const s = read('skills/finalizzze/SKILL.md');
+  assert.match(s, /Non-interactive mode/);
+  assert.match(s, /quarantine purge: never/);
+  assert.match(s, /verdict --strict/);
+  assert.match(read('skills/finalizzze-report/SKILL.md'), /non-interactive/i);
+});

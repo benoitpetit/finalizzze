@@ -28,7 +28,7 @@ Finalize `FINALIZZZE-REPORT.md` (template in `references/report-template.md`): i
 
 ## Quarantine disposition
 
-If no quarantine exists (or read-only mode), say so and skip the gate. Otherwise present the manifest summary (count, total size, the notable items) and ask: **purge / restore / keep**.
+If no quarantine exists (or read-only mode), say so and skip the gate. Otherwise present the manifest summary (count, total size, the notable items) and ask: **purge / restore / keep**. In non-interactive mode (CI), never purge and never restore: keep, and record it in the report.
 
 - Purge: only on explicit confirmation, then remove this run's timestamp dir.
 - Restore: put each chosen item back at its original path; in git full mode commit the restoration.

@@ -9,4 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 - The finalizzze suite: router plus the audit, clean, code, docs, git and report skills.
 - Skill structure validator with a router cross-reference check.
-- Installer that symlinks (or copies) the skills into an agent skills directory.
+- Installer that symlinks (or copies) the skills into agent skills directories.
+- Installer preflight, multi-agent detection, `--dry-run`, `--agents` and post-install verification.
+
+### Changed
+
+- The installer installs into every detected agent skills directory (OpenCode, Claude Code, Codex) by default; `--dest` and `--agents` select explicitly. It refuses to replace a real skill directory without `--force` and leaves every destination untouched when one target conflicts.

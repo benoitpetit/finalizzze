@@ -183,9 +183,7 @@ finalizzze/
 └── docs/superpowers/specs/2026-12-17-finalizzze-design.md
 ```
 
-Install: symlink (dev) or copy (stable) each skill dir into
-`~/.config/opencode/skills/`. The suite should dogfood itself: a finalizzze run
-on this repo before publishing it.
+Install: symlink (dev) or copy (stable) each skill dir into the detected agent skills directory (OpenCode when none is detected; `--dest`/`--agents` for others). The suite should dogfood itself: a finalizzze run on this repo before publishing it.
 
 ## Decisions log
 

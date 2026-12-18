@@ -4,7 +4,7 @@
 
 **Goal:** Build finalizzze, a seven-skill suite (router + audit, clean, code, docs, git, report) that finalizes a repo before a first public push.
 
-**Architecture:** Each skill is a self-contained `SKILL.md` (YAML frontmatter + English instructions) under `skills/<name>/`, with heavy checklists pushed into `references/`. A dependency-free Node validator checks structure and cross-references; a bash installer symlinks the skills into `~/.config/opencode/skills/`. The router holds the workflow, gates and report ledger; sub-skills do the work and are usable alone.
+**Architecture:** Each skill is a self-contained `SKILL.md` (YAML frontmatter + English instructions) under `skills/<name>/`, with heavy checklists pushed into `references/`. A dependency-free Node validator checks structure and cross-references; a bash installer symlinks the skills into the detected agent skills directory (OpenCode fallback). The router holds the workflow, gates and report ledger; sub-skills do the work and are usable alone.
 
 **Tech Stack:** Markdown (SKILL.md + frontmatter), Node.js ≥ 20 (`node --test`, no dependencies), bash, git.
 
@@ -469,11 +469,11 @@ git add skills/finalizzze-report && git commit -m "feat: add finalizzze-report s
 
 **Interfaces:**
 - Consumes: `skills/*/` directories.
-- Produces: `bash scripts/install.sh [--copy] [--force] [--dest <dir>]` → symlinks (default) or copies every skill into `<dest>` (default `~/.config/opencode/skills`); refuses to overwrite a non-symlink without `--force`; idempotent.
+- Produces: `bash scripts/install.sh [--copy] [--force] [--dest <dir>] [--agents LIST] [--dry-run]` → symlinks (default) or copies every skill into every detected agent skills directory (OpenCode, Claude Code, Codex; OpenCode if none), or into `<dest>`; refuses to overwrite a non-symlink without `--force`, leaves all destinations untouched when one target conflicts, is idempotent, and verifies every target after writing.
 
 - [ ] **Step 1: Write the failing installer test**
 
-`tests/install.test.mjs` (node:test): run `bash scripts/install.sh --dest <tmpdir>` in a temp dir → assert every `skills/*` name exists as a symlink in the dest and resolves to the source; run again → still exit 0 (idempotent); `--copy` → real directories; pre-create a real directory `finalizzze` in the dest → exit 1 without `--force`, exit 0 with `--force`.
+`tests/install.test.mjs` (node:test): run `bash scripts/install.sh --dest <tmpdir>` in a temp dir → assert every `skills/*` name exists as a symlink in the dest and resolves to the source; run again → still exit 0 (idempotent); `--copy` → real directories; pre-create a real directory `finalizzze` in the dest → exit 1 without `--force`, exit 0 with `--force`; add `--dry-run` → no dest created, conflict → exit 1 with the target untouched; auto-detect with a temp `HOME` → install into every existing agent skills dir and none missing; incomplete `skills/` (a skill without `SKILL.md`) → exit 1 before creating the dest; `--dest` with `--agents` → exit 2.
 Run: `node --test tests/` → the install tests FAIL (no script).
 
 - [ ] **Step 2: Implement `scripts/install.sh`**

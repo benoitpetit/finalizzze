@@ -107,3 +107,10 @@ test('docs phase excludes vendored trees', () => {
   assert.match(read('skills/finalizzze-docs/SKILL.md'), /node_modules/);
   assert.match(read('skills/finalizzze-docs/references/doc-classification.md'), /node_modules/);
 });
+
+test('report: the four verdicts are defined, with a project without tests never READY', () => {
+  const doc = read('skills/finalizzze-report/SKILL.md') + read('skills/finalizzze-report/references/report-template.md');
+  for (const v of ['READY', 'NO_REGRESSION', 'UNVERIFIED', 'BLOCKED']) assert.match(doc, new RegExp(v));
+  assert.match(doc, /never READY/);
+  assert.match(doc, /BLOCKED > UNVERIFIED > NO_REGRESSION > READY/);
+});

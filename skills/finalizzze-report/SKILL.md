@@ -16,6 +16,7 @@ Run each check and read its output; a claim without a fresh run is not a result:
 - **README matches reality**: every command, flag, env var, path, client name and count it claims is verified against the source (`--help`, script, manifest, file existence); record how many claims were checked.
 - **No secrets** in tracked files - or in the scanned tree when there is no git (`scanned N files (no git)`); write `n/a` only if the scan was skipped, and say why.
 - **Quarantine**: every manifest entry has a disposition; read-only mode: `n/a (read-only)`.
+- **Verdict**: compute it from the checks, the Baseline, the secrets (tree and history), the quarantine and the A-Z re-audit with the rules in `references/report-template.md` (`READY` / `NO_REGRESSION` / `UNVERIFIED` / `BLOCKED`); every reason for a non-READY verdict is written next to it.
 - **Git**: `git status` clean on the working branch; the commit list reads like a story, not a dump; no-git: `n/a (no git)`.
 - **Docs**: LICENSE present, README pointer, CHANGELOG entry, no design/plan/spec doc left at the root or in user docs.
 

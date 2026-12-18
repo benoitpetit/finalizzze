@@ -92,6 +92,7 @@ The run is done when:
 - every phase 1-6 is done, or explicitly skipped by the user and recorded in Skipped;
 - every plan item is done, or listed in Remaining with its reason;
 - the final A-Z re-audit is clean (or Baseline-equal) and recorded;
+- the verdict is computed and recorded in the report;
 - the report is finalized, the quarantine disposition is decided, and the report disposition is decided;
 - `git status` on the working branch is clean (or the remaining changes are listed in the report; read-only/no-git: `n/a`).
 

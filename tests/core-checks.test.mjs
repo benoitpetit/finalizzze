@@ -111,6 +111,15 @@ test('checks compare: a Baseline command that was not rerun is missing, a curren
   assert.equal(out2.changed.length, 1);
 });
 
+test('checks compare tolerates records without a failing array', () => {
+  const bare = (o) => ({ command: 'npm test', cwd: '.', exitCode: 1, durationMs: 1, outputSha256: 'a', outputTail: '', ...o });
+  const base = writeRecord([bare()]);
+  const cur = writeRecord([bare({ outputSha256: 'b' })]);
+  const r = run('compare', '--baseline', base, '--current', cur, '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).status, 'no-regression');
+});
+
 test('monorepo components run in their own cwd, never averaged', () => {
   const root = join(ROOT, 'tests/fixtures/monorepo');
   const cfg = join(tmp(), 'finalizzze.config.json');

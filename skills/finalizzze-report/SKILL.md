@@ -34,7 +34,7 @@ If no quarantine exists (or read-only mode), say so and skip the gate. Otherwise
 - Restore: put each chosen item back at its original path; in git full mode commit the restoration.
 - Keep: the quarantine stays gitignored and the report says where.
 
-Update each entry's disposition in `MANIFEST.md` (`purged` / `restored` / `kept`): the manifest is the record the report points to. Never touch a timestamp dir from a previous run without presenting it separately and getting its own confirmation.
+Update each entry's disposition in `manifest.json` (`purged` / `restored` / `kept`) through the core `restore` / `purge` commands; `MANIFEST.md` is regenerated - never edit it by hand. The manifest is the record the report points to. Never touch a timestamp dir from a previous run without presenting it separately and getting its own confirmation.
 
 ## Report disposition
 

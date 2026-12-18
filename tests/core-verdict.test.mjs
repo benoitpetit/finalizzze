@@ -18,10 +18,10 @@ const write = (dir, name, value) => {
 const cmd = (o = {}) => ({ command: 'npm test', cwd: '.', exitCode: 0, durationMs: 1, outputSha256: 'a', outputTail: '', failing: [], ...o });
 const checks = (commands) => ({ schema: 1, commands });
 const secrets = (o = {}) => ({ schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], history: null, ...o });
-const cleanGreen = (d) => {
+const cleanGreen = (d, { history = null } = {}) => {
   write(d, 'checks-current.json', checks([cmd()]));
   write(d, 'checks-baseline.json', checks([cmd()]));
-  write(d, 'secrets.json', secrets());
+  write(d, 'secrets.json', secrets({ history }));
 };
 const cli = (dir, ...args) => spawnSync(process.execPath, [CLI, 'verdict', '--from', dir, ...args], { encoding: 'utf8' });
 
@@ -32,28 +32,30 @@ test('no artifacts: UNVERIFIED with every evidence missing', () => {
   assert.equal(v.evidence.secretsTree, 'missing');
 });
 
-test('a green run with clean secrets is READY in the standard profile', () => {
+test('a green run with clean secrets and history is READY in the standard profile', () => {
   const d = tmp();
-  cleanGreen(d);
+  cleanGreen(d, { history: { truncated: false, findings: [] } });
   const v = computeVerdict({ dir: d });
   assert.equal(v.status, 'READY');
   assert.equal(v.evidence.checks, 'green');
   assert.equal(v.evidence.secretsTree, 'clean');
-  assert.equal(v.evidence.secretsHistory, 'not-scanned');
+  assert.equal(v.evidence.secretsHistory, 'clean');
 });
 
-test('strict requires the history scan; a clean history restores READY', () => {
+test('READY requires the history scan in every profile', () => {
   const d = tmp();
   cleanGreen(d);
+  assert.equal(computeVerdict({ dir: d }).status, 'UNVERIFIED');
   assert.equal(computeVerdict({ dir: d, profile: 'strict' }).status, 'UNVERIFIED');
 
   write(d, 'secrets.json', secrets({ history: { truncated: false, findings: [] } }));
+  assert.equal(computeVerdict({ dir: d }).status, 'READY');
   assert.equal(computeVerdict({ dir: d, profile: 'strict' }).status, 'READY');
 });
 
 test('quick can never exceed NO_REGRESSION', () => {
   const d = tmp();
-  cleanGreen(d);
+  cleanGreen(d, { history: { truncated: false, findings: [] } });
   assert.equal(computeVerdict({ dir: d, profile: 'quick' }).status, 'NO_REGRESSION');
 });
 
@@ -61,7 +63,7 @@ test('pre-existing failures keep NO_REGRESSION, a new failure is BLOCKED', () =>
   const d = tmp();
   write(d, 'checks-baseline.json', checks([cmd({ exitCode: 1, failing: ['boom'] })]));
   write(d, 'checks-current.json', checks([cmd({ exitCode: 1, failing: ['boom'], outputSha256: 'b' })]));
-  write(d, 'secrets.json', secrets());
+  write(d, 'secrets.json', secrets({ history: { truncated: false, findings: [] } }));
   assert.equal(computeVerdict({ dir: d }).status, 'NO_REGRESSION');
 
   write(d, 'checks-current.json', checks([cmd({ exitCode: 1, failing: ['boom', 'bang'], outputSha256: 'c' })]));
@@ -125,7 +127,7 @@ test('a tampered quarantine blocks the verdict', () => {
 
 test('CLI: --strict maps the verdict to an exit code, the default always exits 0', () => {
   const ready = tmp();
-  cleanGreen(ready);
+  cleanGreen(ready, { history: { truncated: false, findings: [] } });
   assert.equal(cli(ready, '--strict', '--json').status, 0);
 
   const blocked = tmp();

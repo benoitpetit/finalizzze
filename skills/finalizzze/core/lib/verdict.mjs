@@ -120,10 +120,8 @@ export function computeVerdict({ dir = '.finalizzze', profile = 'standard' } = {
       }
     } else {
       evidence.secretsHistory = 'not-scanned';
-      if (profile === 'strict') {
-        statuses.push('UNVERIFIED');
-        reasons.push('history not scanned (required by the strict profile)');
-      }
+      statuses.push('UNVERIFIED');
+      reasons.push('history not scanned: READY requires it (secret-scan --history)');
     }
   }
 

@@ -162,3 +162,15 @@ test('ignorePaths from the config are skipped', () => {
   const out = JSON.parse(run('--path', d, '--json').stdout);
   assert.deepEqual(out.findings.map((f) => f.file), ['real.js']);
 });
+
+test('gitignored files are skipped by the tree scan', () => {
+  const d = tmp();
+  git(d, 'init', '-q');
+  writeFileSync(join(d, '.gitignore'), 'local/\n');
+  mkdirSync(join(d, 'local'), { recursive: true });
+  writeFileSync(join(d, 'local/fixture.js'), `const k = "${FAKE_AWS}";\n`);
+  writeFileSync(join(d, 'app.js'), 'const clean = true;\n');
+  const out = JSON.parse(run('--path', d, '--json').stdout);
+  assert.equal(out.findings.length, 0);
+  assert.equal(out.scanned, 2, 'only .gitignore and app.js are scanned');
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync, symlinkSync, readlinkSync, lstatSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -168,4 +168,49 @@ test('protectedPaths from the config are never quarantined', () => {
   assert.match(r.stderr, /protected/);
   assert.ok(existsSync(join(d, 'keep/important.md')), 'the protected file stays');
   assert.equal(run(d, 'move', 'junk.log', '--reason', 'r', '--phase', 'clean').status, 0);
+});
+
+test('a symlink is quarantined, verified and restored as a symlink', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'real.txt'), 'content');
+  symlinkSync('real.txt', join(d, 'link.txt'));
+
+  const first = JSON.parse(run(d, 'move', 'link.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  assert.match(first.entries[0].sha256, /^[0-9a-f]{64}$/);
+  assert.equal(run(d, 'verify', '--json').status, 0, 'a dangling link in quarantine is not missing');
+
+  const r = run(d, 'restore', 'link.txt', '--run', first.runId, '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(lstatSync(join(d, 'link.txt')).isSymbolicLink());
+  assert.equal(readlinkSync(join(d, 'link.txt')), 'real.txt');
+});
+
+test('restore sees a dangling symlink as a collision', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a.txt'), 'a');
+  const first = JSON.parse(run(d, 'move', 'a.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  symlinkSync('nowhere', join(d, 'a.txt'));
+
+  const r = run(d, 'restore', 'a.txt', '--run', first.runId, '--json');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /destination exists/);
+  assert.equal(readlinkSync(join(d, 'a.txt')), 'nowhere', 'the dangling link is untouched');
+
+  const f = run(d, 'restore', 'a.txt', '--run', first.runId, '--force', '--json');
+  assert.equal(f.status, 0, f.stderr);
+  assert.equal(readFileSync(join(d, 'a.txt'), 'utf8'), 'a');
+});
+
+test('verify reports a pending entry', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a.txt'), 'a');
+  const first = JSON.parse(run(d, 'move', 'a.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  const p = join(d, first.manifestPath);
+  const m = JSON.parse(readFileSync(p, 'utf8'));
+  m.entries[0].state = 'pending';
+  writeFileSync(p, JSON.stringify(m));
+
+  const r = run(d, 'verify', '--json');
+  assert.equal(r.status, 1);
+  assert.match(JSON.parse(r.stdout).issues[0].problem, /pending/);
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -19,7 +19,7 @@ test('report emits the machine report and appends the MD section', () => {
   const d = tmp();
   write(d, 'checks-current.json', { schema: 1, commands: [cmd()] });
   write(d, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
-  write(d, 'secrets.json', { schema: 1, ok: true, scanned: 3, skipped: 0, findings: [], history: null });
+  write(d, 'secrets.json', { schema: 1, ok: true, scanned: 3, skipped: 0, findings: [], history: { truncated: false, findings: [] } });
 
   const out = join(d, 'report.json');
   const md = join(d, 'FINALIZZZE-REPORT.md');
@@ -33,7 +33,7 @@ test('report emits the machine report and appends the MD section', () => {
   assert.equal(rep.verdict.status, 'READY');
   assert.equal(rep.checks.status, 'same');
   assert.equal(rep.secrets.tree.findings, 0);
-  assert.equal(rep.secrets.history, null);
+  assert.equal(rep.secrets.history.findings, 0);
   assert.deepEqual(rep.quarantine.runs, []);
   assert.equal(rep.repo.branch, null, 'no git in the fixture');
   assert.match(rep.generatedAt, /^\d{4}-\d{2}-\d{2}T/);
@@ -42,6 +42,7 @@ test('report emits the machine report and appends the MD section', () => {
   assert.match(mdContent, /^# existing report/);
   assert.match(mdContent, /## Verification \(machine\)/);
   assert.match(mdContent, /verdict: READY/);
+  assert.ok(!readdirSync(d).some((n) => n.includes('.tmp-')), 'no temporary file is left behind');
 });
 
 test('report on an empty evidence directory is honest about missing data', () => {

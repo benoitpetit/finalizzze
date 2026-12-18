@@ -76,6 +76,10 @@ export function run(argv, io) {
   const { config, error } = readConfigFile(path);
 
   if (sub === 'show') {
+    if (error) {
+      io.err(`config: ${error}`);
+      return 2;
+    }
     const effective = { ...DEFAULT_CONFIG, ...(config ?? {}) };
     if (parsed.flags.json) {
       io.json({ schema: 1, path, exists: config !== null, config: effective });

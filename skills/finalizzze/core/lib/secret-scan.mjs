@@ -53,6 +53,17 @@ function isEnvFile(rel) {
   return /^\.env(\.|$)/.test(basename(rel));
 }
 
+// Ignored paths (untracked or tracked) are handled by the ignore rules, never
+// scanned - except .env files, which keep their own tracked/unignored rule.
+function ignoredPaths(root) {
+  const set = new Set();
+  for (const args of [['ls-files', '-z', '-o', '-i', '--exclude-standard'], ['ls-files', '-z', '-c', '-i', '--exclude-standard']]) {
+    const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    for (const p of (r.stdout ?? '').split('\0')) if (p) set.add(p);
+  }
+  return set;
+}
+
 // A tracked .env is always a finding; an ignored one is handled by the ignore
 // rules; an untracked, unignored one would be committed. Without git we cannot
 // prove it is ignored, so it is reported.
@@ -66,11 +77,13 @@ function envFileIsFinding(root, rel, gitRepo) {
 export function scanTree(root, { exclude = [] } = {}) {
   const excludeRes = exclude.map(globToRegExp);
   const gitRepo = isGitRepo(root);
+  const ignored = gitRepo ? ignoredPaths(root) : new Set();
   const findings = [];
   let scanned = 0;
   let skipped = 0;
 
   for (const rel of walk(root)) {
+    if (ignored.has(rel) && !isEnvFile(rel)) continue;
     if (excludeRes.some((re) => re.test(rel))) continue;
     const abs = join(root, rel);
     let size;

@@ -36,6 +36,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=${GITHUB_REF_NAME#v}
-          NOTES=$(sed -n "/^## \[$VERSION\]/,/^## \[/p" CHANGELOG.md | sed '$d')
+          node scripts/changelog-notes.mjs "$VERSION" > notes.md
           gh release create "$GITHUB_REF_NAME" dist/*.zip dist/sha256sums.txt \
-            --title "finalizzze $GITHUB_REF_NAME" --notes "$NOTES"
+            --title "finalizzze $GITHUB_REF_NAME" --notes-file notes.md

@@ -23,7 +23,7 @@ When not to use:
 1. Check git: `git rev-parse --is-inside-work-tree`.
    - Not a repo: propose `git init` plus a baseline commit. If the user declines, switch to read-only mode: run phase 1 (audit) and the read-only parts of phase 6 (report), write `FINALIZZZE-REPORT.md` at the repo root, and mutate nothing else. No working branch, no WIP commit, no quarantine; mark git checks `n/a (no git)`. Read-only mode skips steps 2-6 (there is no snapshot).
 2. Read the working tree (read-only): `git status --short --branch`, `git diff --stat`, the untracked list, and the diff of modified tracked files.
-3. **Pre-snapshot secret scan** (read-only, before any commit): scan the tracked files and every untracked file that would enter the snapshot with `finalizzze-audit/references/secrets-patterns.md` (plus `gitleaks`/`trufflehog` when installed); with the core available, `node <skill-dir>/core/cli.mjs secret-scan` does the same deterministically (see `references/core.md`). Report `file:line` and a truncated value only. Any hit stops the snapshot: ask to exclude the file (gitignore or leave it uncommitted), rotate the credential, or abort. Never commit a flagged file.
+3. **Pre-snapshot secret scan** (read-only, before any commit): scan the tracked files and every untracked file that would enter the snapshot with `finalizzze-audit/references/secrets-patterns.md` (plus `gitleaks` when installed); with the core available, `node <skill-dir>/core/cli.mjs secret-scan` does the same deterministically (see `references/core.md`). Report `file:line` and a truncated value only. Any hit stops the snapshot: ask to exclude the file (gitignore or leave it uncommitted), rotate the credential, or abort. Never commit a flagged file.
 4. Ignore coverage before the snapshot: if a sensitive untracked file (`.env*`, keys) is not gitignored, propose the ignore rule first.
 5. Snapshot scope: show the exact file list that will be committed (tracked changes + selected untracked files) and get a one-line confirmation.
 6. Full mode only: Create the working branch `finalizzze/<YYYY-MM-DD>` (git allows it from a dirty tree; reuse it if it already exists) and **commit the WIP** on it - never a silent stash.
@@ -46,7 +46,7 @@ Phases run in order 1 to 6. The default scope is the complete run: all phases an
 
 ## Profiles
 
-`quick`, `standard` (default) or `strict`, from `finalizzze.config.json` or the user's request (details and config keys in `references/config.md`): `quick` limits the audit to the working tree and the touched areas and can never certify beyond `NO_REGRESSION`; `standard` runs the full A-Z; `strict` keeps every gate, requires the history scan and the release checks. A quick run never claims production readiness.
+`quick`, `standard` (default) or `strict`, from `finalizzze.config.json` or the user's request (details and config keys in `references/config.md`): `quick` limits the audit to the working tree and the touched areas and can never certify beyond `NO_REGRESSION`; `standard` runs the full A-Z; READY always requires the secret history scan; `strict` keeps every gate and requires the release checks. A quick run never claims production readiness.
 
 ## Completeness rules
 

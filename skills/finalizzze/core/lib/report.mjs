@@ -2,7 +2,7 @@
 // It aggregates the evidence already recorded in .finalizzze/: verdict, check
 // comparison, secret scan and quarantine runs. It never regenerates the
 // Markdown report: --md-append only appends a Verification section.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.mjs';
@@ -98,8 +98,11 @@ export function run(argv, io) {
   const rep = buildReport({ dir: parsed.flags.from ?? '.finalizzze', profile: parsed.flags.profile ?? 'standard' });
 
   if (parsed.flags['json-out']) {
-    mkdirSync(dirname(parsed.flags['json-out']), { recursive: true });
-    writeFileSync(parsed.flags['json-out'], `${JSON.stringify(rep, null, 2)}\n`);
+    const target = parsed.flags['json-out'];
+    mkdirSync(dirname(target), { recursive: true });
+    const tmp = `${target}.tmp-${process.pid}`;
+    writeFileSync(tmp, `${JSON.stringify(rep, null, 2)}\n`);
+    renameSync(tmp, target);
   }
   if (parsed.flags['md-append']) appendFileSync(parsed.flags['md-append'], `\n${renderSection(rep)}`);
 

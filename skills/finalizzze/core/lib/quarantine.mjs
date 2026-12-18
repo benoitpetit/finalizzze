@@ -2,7 +2,7 @@
 // human rendering. A move is recorded as pending before touching the disk, so
 // an interrupted run never loses a file (reconciliation lands in Task 2.5).
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.mjs';
@@ -15,6 +15,23 @@ const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 const rootDir = () => resolve(process.cwd());
 const toPosix = (p) => p.split(sep).join('/');
 const manifestPath = (runId) => join(rootDir(), QROOT, runId, 'manifest.json');
+
+// lstat-based: a dangling symlink still occupies the path.
+function entryExists(p) {
+  try {
+    lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Copy a file, a directory tree or a symlink (cpSync fails on a dangling link).
+function copyEntry(src, dest) {
+  mkdirSync(dirname(dest), { recursive: true });
+  if (lstatSync(src).isSymbolicLink()) symlinkSync(readlinkSync(src), dest);
+  else cpSync(src, dest, { recursive: true });
+}
 
 function runIds() {
   const base = join(rootDir(), QROOT);
@@ -84,8 +101,12 @@ export function hashPath(abs) {
       h.update(`${rel}\0`);
       h.update(buf);
       h.update('\0');
+    } else if (st.isSymbolicLink()) {
+      const target = readlinkSync(p);
+      size += Buffer.byteLength(target);
+      h.update(`${rel}\0symlink\0${target}\0`);
     } else {
-      throw new Error(`not a file or directory: ${p}`);
+      throw new Error(`not a file, directory or symlink: ${p}`);
     }
   };
   walk(abs, '');
@@ -106,11 +127,11 @@ function reconcileOne(m) {
     if (e.state !== 'pending') continue;
     const src = join(rootDir(), e.originalPath);
     const q = join(rootDir(), e.quarantinedPath);
-    if (existsSync(q) && !existsSync(src)) {
+    if (entryExists(q) && !entryExists(src)) {
       e.state = 'moved';
       e.movedAt ??= new Date().toISOString();
       changed = true;
-    } else if (existsSync(src) && !existsSync(q)) {
+    } else if (entryExists(src) && !entryExists(q)) {
       try {
         mkdirSync(dirname(q), { recursive: true });
         renameSync(src, q);
@@ -170,7 +191,7 @@ function move(paths, flags, io) {
     }
     const qrel = `${QROOT}/${runId}/${rel}`;
     const qabs = join(root, qrel);
-    if (existsSync(qabs)) {
+    if (entryExists(qabs)) {
       io.err(`quarantine move: target already exists: ${qrel}`);
       return 1;
     }
@@ -198,7 +219,7 @@ function move(paths, flags, io) {
         io.err(`quarantine move: cannot move ${rel}: ${e.message}`);
         return 1;
       }
-      cpSync(abs, qabs, { recursive: true });
+      copyEntry(abs, qabs);
       rmSync(abs, { recursive: true, force: true });
     }
     entry.state = 'moved';
@@ -238,7 +259,7 @@ function restore(paths, flags, io) {
       if (e.state === 'restored' || e.state === 'purged' || e.disposition === 'restored') continue;
       if (!flags.all && !paths.includes(e.originalPath)) continue;
       const q = join(rootDir(), e.quarantinedPath);
-      if (!existsSync(q)) {
+      if (!entryExists(q)) {
         io.err(`quarantine restore: missing from quarantine: ${e.originalPath}`);
         return 1;
       }
@@ -247,7 +268,7 @@ function restore(paths, flags, io) {
         return 1;
       }
       let target = join(rootDir(), e.originalPath);
-      if (existsSync(target)) {
+      if (entryExists(target)) {
         if (flags.force) {
           rmSync(target, { recursive: true, force: true });
         } else if (flags.suffix) {
@@ -259,8 +280,7 @@ function restore(paths, flags, io) {
           return 1;
         }
       }
-      mkdirSync(dirname(target), { recursive: true });
-      cpSync(q, target, { recursive: true });
+      copyEntry(q, target);
       rmSync(q, { recursive: true, force: true });
       e.disposition = 'restored';
       e.state = 'restored';
@@ -310,7 +330,7 @@ function purge(flags, io) {
   for (const e of m.entries) {
     if (e.state === 'restored') continue;
     const q = join(rootDir(), e.quarantinedPath);
-    if (!existsSync(q)) continue;
+    if (!entryExists(q)) continue;
     if (hashPath(q).sha256 !== e.sha256) {
       io.err(`quarantine purge: sha256 mismatch, refusing: ${e.originalPath}`);
       return 1;
@@ -336,9 +356,13 @@ function verify(flags, io) {  const ids = flags.run ? [flags.run] : runIds();
       continue;
     }
     for (const e of m.entries) {
+      if (e.state === 'pending') {
+        issues.push({ runId: id, path: e.originalPath, problem: 'pending (interrupted move; run reconcile)' });
+        continue;
+      }
       if (e.state === 'restored' || e.state === 'purged') continue;
       const abs = join(rootDir(), e.quarantinedPath);
-      if (!existsSync(abs)) {
+      if (!entryExists(abs)) {
         issues.push({ runId: id, path: e.originalPath, problem: 'missing from quarantine' });
         continue;
       }

@@ -19,6 +19,6 @@
 |---|---|---|---|
 | quick | git, tree secrets, changed files, docs present | clean/code/docs limited to touched areas | NO_REGRESSION |
 | standard | full A-Z | all | READY |
-| strict | A-Z + history secrets + release checks | all, no skip, every gate | READY |
+| strict | A-Z + release checks | all, no skip, every gate | READY |
 
-`quick` can never announce a production certification. `strict` reaches READY only with the history scan and the release checks.
+`quick` can never announce a production certification. `READY` always requires the history scan (`secret-scan --history`); `strict` additionally requires the release checks.

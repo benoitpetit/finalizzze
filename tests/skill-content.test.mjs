@@ -172,3 +172,13 @@ test('router: non-interactive mode resolves every gate and never purges', () => 
 test('docs: the config docsLanguage is respected', () => {
   assert.match(read('skills/finalizzze-docs/SKILL.md'), /docsLanguage/);
 });
+
+test('report: the manifest is edited through manifest.json, never MANIFEST.md by hand', () => {
+  const s = read('skills/finalizzze-report/SKILL.md');
+  assert.match(s, /manifest\.json/);
+  assert.doesNotMatch(s, /Update each entry's disposition in `MANIFEST\.md`/);
+});
+
+test('skills never advertise an integration the core does not have', () => {
+  assert.doesNotMatch(read('skills/finalizzze/SKILL.md'), /trufflehog/);
+});

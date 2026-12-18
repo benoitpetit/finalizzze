@@ -5,23 +5,56 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
-### Added
-
-- The finalizzze suite: router plus the audit, clean, code, docs, git and report skills.
-- Skill structure validator with a router cross-reference check.
-- Installer that symlinks (or copies) the skills into agent skills directories.
-- Installer preflight, multi-agent detection, `--dry-run`, `--agents`, `--all`, `--list`, `--bundle` and post-install verification.
-- Installer support for Hermes Agent, OpenCode (CLI and desktop), Pi, Codex (CLI, ChatGPT desktop and IDE), Claude Code, Cursor, Copilot / VS Code, Gemini CLI, Goose, Amp, Roo Code, Kiro, Factory Droid, Junie, Letta Code, Mistral Vibe, Tabnine, OpenHands, OpenClaw and the shared `~/.agents/skills` location.
-- `--bundle DIR` builds Claude Desktop / claude.ai upload ZIPs: one plugin ZIP with all seven skills and one ZIP per skill.
+## [2.1.0] - 2026-12-18
 
 ### Changed
 
-- The installer auto-detects every supported client, installs into each, and falls back to the shared `~/.agents/skills` when none is detected; `--agents` accepts the full client registry and aliases (including desktop names such as `opencode-desktop`, `chatgpt` and `hermes-desktop`). It refuses to replace a real skill directory without `--force` and leaves every destination untouched when one target conflicts.
-- The finalizzze flow now runs a complete A-Z audit at the start and a full A-Z re-audit before closing; skipped phases and remaining items are recorded, design/plan/spec and debug-comment cleanup is explicit, the README is verified claim by claim against the source, and the quarantine/report protocol is consistent across phases.
+- `READY` now always requires the secret history scan, in every profile (a run without it is `UNVERIFIED`); the rules live in the report template.
 
-### Removed
+### Fixed
 
-- Internal working notes; the README is now end-user documentation and the visual banner stays. The README no longer points to a separate docs area or duplicates development details.
+- Quarantine: symlinks are hashed, moved and restored as links; a dangling symlink counts as an occupied path on restore; `verify` reports an interrupted (`pending`) move.
+- `checks compare` no longer crashes on a record without a `failing` array.
+- The tree scan skips gitignored files instead of only `.env*` (ignored-but-present files stay note-only).
+- `report --json-out` writes atomically; `config show` surfaces an unreadable config file (exit 2).
+- The docs phase edits dispositions through `manifest.json` (the core commands), never by hand in the generated `MANIFEST.md`.
+- The router advertises only `gitleaks` (the delegated tool that exists), not `trufflehog`.
+
+## [2.0.0] - 2026-12-18
+
+### Added
+
+- `license` config key: the docs gate proposes it first, and still asks.
+- Non-interactive mode for CI: gates resolve to the safest default (ambiguous files kept, ambiguous fixes skipped, quarantine never purged, README only drafted in the report), and `core/cli.mjs verdict --strict` gives the exit code.
+- gitleaks delegation in the secret scanner (with a builtin fallback and a recorded note), and shellcheck in the code-phase checks.
+- Reproducible release bundles (`SOURCE_DATE_EPOCH`), a release workflow with `sha256sums.txt`, and `scripts/release-check.mjs` (tag = package.json = CHANGELOG).
+- A README "Works with" section for the ecosystem (Superpowers, Ponytail, Gorail, Humanizer, Vigie, Hermes).
+
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- `quick`, `standard` and `strict` profiles, and `finalizzze.config.json` (profile, checks with per-command `cwd`, protected and ignored paths, docs language). `quick` can never certify beyond `NO_REGRESSION`.
+- Monorepo and mixed-stack detection from workspace manifests (`workspaces`, `pnpm-workspace.yaml`, `go.work`, Cargo workspace), with per-component checks.
+- `COMPATIBILITY.md` and the client-loading verification procedure.
+- The `evals/` benchmark: eight deliberately messy fixtures, fixture materialization, scoring of the five indicators (fixed, regressions, useful files removed, gates respected, verdict) and optional token/time usage.
+
+### Changed
+
+- CI runs Node 20/22/24/26 on Ubuntu and macOS, plus shellcheck on the installer.
+
+## [1.3.0] - 2026-12-18
+
+### Added
+
+- A deterministic core shipped with the router skill (`skills/finalizzze/core/`): secret scanning of the tree and of git history, Baseline capture and comparison, transactional quarantine, verdict computation and the machine report. Zero dependency, Node 20+.
+- `FINALIZZZE-REPORT.json` alongside the Markdown report (`core/cli.mjs report`).
+- Every skill calls the core when Node is available and falls back to its manual procedure otherwise (`core: skipped (node not found)`).
+
+### Changed
+
+- The quarantine record is now `manifest.json` (SHA-256 per item, restore/reconcile/purge history) with a generated `MANIFEST.md`, instead of a hand-written Markdown table.
+- A secret found in history, a new failing check, a tampered quarantine or missing evidence now yields `BLOCKED` / `UNVERIFIED` from `core/cli.mjs verdict` instead of a report written by hand.
 
 ## [1.2.0] - 2026-12-18
 
@@ -38,38 +71,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 - One version source (`package.json`): the installer and the Claude plugin bundle no longer disagree.
 - `npm test` uses the explicit test files and works from Node 20 to 26 (Node 24 failed with the directory argument); CI runs a Node 20/22/24/26 matrix on Ubuntu and macOS.
 
-## [1.3.0] - 2026-12-18
+## [1.1.0] - 2026-12-18
 
 ### Added
 
-- A deterministic core shipped with the router skill (`skills/finalizzze/core/`): secret scanning of the tree and of git history, Baseline capture and comparison, transactional quarantine, verdict computation and the machine report. Zero dependency, Node 20+.
-- `FINALIZZZE-REPORT.json` alongside the Markdown report (`core/cli.mjs report`).
-- Every skill calls the core when Node is available and falls back to its manual procedure otherwise (`core: skipped (node not found)`).
+- The finalizzze suite: router plus the audit, clean, code, docs, git and report skills.
+- Skill structure validator with a router cross-reference check.
+- Installer that symlinks (or copies) the skills into agent skills directories.
+- Installer preflight, multi-agent detection, `--dry-run`, `--agents`, `--all`, `--list`, `--bundle` and post-install verification.
+- Installer support for Hermes Agent, OpenCode (CLI and desktop), Pi, Codex (CLI, ChatGPT desktop and IDE), Claude Code, Cursor, Copilot / VS Code, Gemini CLI, Goose, Amp, Roo Code, Kiro, Factory Droid, Junie, Letta Code, Mistral Vibe, Tabnine, OpenHands, OpenClaw and the shared `~/.agents/skills` location.
+- `--bundle DIR` builds Claude Desktop / claude.ai upload ZIPs: one plugin ZIP with all seven skills and one ZIP per skill.
 
 ### Changed
 
-- The quarantine record is now `manifest.json` (SHA-256 per item, restore/reconcile/purge history) with a generated `MANIFEST.md`, instead of a hand-written Markdown table.
-- A secret found in history, a new failing check, a tampered quarantine or missing evidence now yields `BLOCKED` / `UNVERIFIED` from `core/cli.mjs verdict` instead of a report written by hand.
+- The installer auto-detects every supported client, installs into each, and falls back to the shared `~/.agents/skills` when none is detected; `--agents` accepts the full client registry and aliases (including desktop names such as `opencode-desktop`, `chatgpt` and `hermes-desktop`). It refuses to replace a real skill directory without `--force` and leaves every destination untouched when one target conflicts.
+- The finalizzze flow runs a complete A-Z audit at the start and a full A-Z re-audit before closing; skipped phases and remaining items are recorded, design/plan/spec and debug-comment cleanup is explicit, the README is verified claim by claim against the source, and the quarantine/report protocol is consistent across phases.
 
-## [1.4.0] - 2026-12-18
+### Removed
 
-### Added
-
-- `quick`, `standard` and `strict` profiles, and `finalizzze.config.json` (profile, checks with per-command `cwd`, protected and ignored paths, docs language). `quick` can never certify beyond `NO_REGRESSION`.
-- Monorepo and mixed-stack detection from workspace manifests (`workspaces`, `pnpm-workspace.yaml`, `go.work`, Cargo workspace), with per-component checks.
-- `COMPATIBILITY.md` and the client-loading verification procedure.
-- The `evals/` benchmark: eight deliberately messy fixtures, fixture materialization, scoring of the five indicators (fixed, regressions, useful files removed, gates respected, verdict) and optional token/time usage.
-
-### Changed
-
-- CI runs Node 20/22/24/26 on Ubuntu and macOS, plus shellcheck on the installer.
-
-## [2.0.0] - 2026-12-18
-
-### Added
-
-- `license` config key: the docs gate proposes it first, and still asks.
-- Non-interactive mode for CI: gates resolve to the safest default (ambiguous files kept, ambiguous fixes skipped, quarantine never purged, README only drafted in the report), and `core/cli.mjs verdict --strict` gives the exit code.
-- gitleaks delegation in the secret scanner (with a builtin fallback and a recorded note), and shellcheck in the code-phase checks.
-- Reproducible release bundles (`SOURCE_DATE_EPOCH`), a release workflow with `sha256sums.txt`, and `scripts/release-check.mjs` (tag = package.json = CHANGELOG).
-- A README "Works with" section for the ecosystem (Superpowers, Ponytail, Gorail, Humanizer, Vigie, Hermes).
+- Internal working notes; the README is now end-user documentation and the visual banner stays. The README no longer points to a separate docs area or duplicates development details.

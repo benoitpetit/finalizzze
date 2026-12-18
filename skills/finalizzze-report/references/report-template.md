@@ -79,11 +79,11 @@ Fill every section, even with "nothing found" - an empty section is a silent lie
 
 ## Verdict rules
 
-- READY: every mandatory check ran and passed, the Baseline is green or repaired, no secret in the tree (and in history when the profile requires it), the A-Z re-audit is clean, quarantine and report are dispositioned.
+- READY: every mandatory check ran and passed, the Baseline is green or repaired, no secret in the tree or in history (the history scan is mandatory), the A-Z re-audit is clean, quarantine and report are dispositioned.
 - NO_REGRESSION: no new failure against the Baseline, but pre-existing failures remain (or the user declined their repair).
-- UNVERIFIED: no runnable checks, a check could not run, history was not scanned when required, or the evidence is incomplete. A project with no tests is never READY.
+- UNVERIFIED: no runnable checks, a check could not run, history was not scanned, or the evidence is incomplete. A project with no tests is never READY.
 - BLOCKED: a secret was found (tree or history), the build is broken, a critical check newly fails, or a required gate was refused.
 
 Precedence when several apply: BLOCKED > UNVERIFIED > NO_REGRESSION > READY.
 
-Profile caps: quick can never exceed NO_REGRESSION; standard can reach READY; strict reaches READY only with history scanned and release checks run.
+Profile caps: quick can never exceed NO_REGRESSION; standard and strict can reach READY (which always requires the history scan); strict additionally requires the release checks.

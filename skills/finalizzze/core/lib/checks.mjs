@@ -81,7 +81,7 @@ export function compareRecords(baseline, current) {
     } else if (base.exitCode !== 0 && cur.exitCode === 0) {
       fixed.push({ command: cur.command });
     } else if (base.exitCode !== 0 && cur.exitCode !== 0) {
-      const newNames = cur.failing.filter((n) => !base.failing.includes(n));
+      const newNames = (cur.failing ?? []).filter((n) => !(base.failing ?? []).includes(n));
       if (newNames.length) newFailures.push(...newNames.map((name) => ({ command: cur.command, name })));
       else if (base.outputSha256 !== cur.outputSha256) changed.push({ command: cur.command, why: 'same failures, output changed' });
     } else if (base.outputSha256 !== cur.outputSha256) {

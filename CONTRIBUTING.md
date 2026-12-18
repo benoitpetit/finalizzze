@@ -42,6 +42,11 @@ Clients read skills at startup: restart the session after installing.
 
 Small and logical, prefixed like `feat:`, `fix:`, `docs:`, `chore:`, `clean:`. One concern per commit.
 
+## Release
+
+1. Write the `## [X.Y.Z] - YYYY-MM-DD` section in `CHANGELOG.md` and bump `version` in `package.json` (the installer and the Claude plugin bundle read it from there).
+2. Commit, tag `vX.Y.Z`, push the tag: the Release workflow checks the tag against `package.json` and the CHANGELOG, builds the reproducible bundles (`SOURCE_DATE_EPOCH`) and publishes the GitHub release with `sha256sums.txt`.
+
 ## Never
 
 - Commit a secret (`.env`, tokens). The suite flags them; do the same.

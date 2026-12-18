@@ -63,3 +63,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 ### Changed
 
 - CI runs Node 20/22/24/26 on Ubuntu and macOS, plus shellcheck on the installer.
+
+## [2.0.0] - 2026-12-18
+
+### Added
+
+- `license` config key: the docs gate proposes it first, and still asks.
+- Non-interactive mode for CI: gates resolve to the safest default (ambiguous files kept, ambiguous fixes skipped, quarantine never purged, README only drafted in the report), and `core/cli.mjs verdict --strict` gives the exit code.
+- gitleaks delegation in the secret scanner (with a builtin fallback and a recorded note), and shellcheck in the code-phase checks.
+- Reproducible release bundles (`SOURCE_DATE_EPOCH`), a release workflow with `sha256sums.txt`, and `scripts/release-check.mjs` (tag = package.json = CHANGELOG).
+- A README "Works with" section for the ecosystem (Superpowers, Ponytail, Gorail, Humanizer, Vigie, Hermes).

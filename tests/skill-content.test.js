@@ -170,6 +170,11 @@ test('router: non-interactive mode resolves every gate and never purges', () => 
   assert.match(read('skills/finalizzze-report/SKILL.md'), /non-interactive/i);
 });
 
+test('report: the agent may lower the core verdict with a reason, never raise it', () => {
+  const doc = read('skills/finalizzze-report/SKILL.md') + read('skills/finalizzze-report/references/report-template.md');
+  assert.match(doc, /never raise it/i);
+});
+
 test('docs: the config docsLanguage is respected', () => {
   assert.match(read('skills/finalizzze-docs/SKILL.md'), /docsLanguage/);
 });

@@ -140,6 +140,8 @@ Nothing is pushed: the push stays your decision.
 
 A `finalizzze.config.json` at the project root sets the profile (`quick`, `standard`, `strict`), the check commands, protected paths and the docs language; the profile rules are in `skills/finalizzze/references/config.md`.
 
+For CI, ask for a non-interactive run: gates resolve to the safest default (ambiguous files kept, fixes skipped, quarantine never purged, README only drafted in the report) and the report carries the verdict. `core/cli.js verdict --strict` turns it into an exit code (0 `READY`, 1 `BLOCKED`, 3 otherwise).
+
 ## Works with
 
 finalizzze reuses these tools when they are installed, and works without them:

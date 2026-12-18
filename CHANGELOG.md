@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-18
+
+### Added
+
+- The core verdict is a ceiling: the agent may lower it with a written reason, never raise it.
+
+### Changed
+
+- Non-interactive runs never repair pre-existing failures: they only guarantee no new regression.
+- Docs: one quarantine directory per run (`--run`), component checks run from each component's directory, and a directory is quarantined as one entry only when every file in it shares the disposition.
+
+### Fixed
+
+- Failing test names are parsed from the Node spec reporter too, not only TAP.
+- The machine report records the repo of the evidence directory, not the directory the command runs from.
+- The eval scorer recognizes a file quarantined together with its parent directory.
+
 ## [2.2.0] - 2026-12-18
 
 ### Added

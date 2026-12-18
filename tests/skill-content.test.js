@@ -165,6 +165,7 @@ test('router: non-interactive mode resolves every gate and never purges', () => 
   const s = read('skills/finalizzze/SKILL.md');
   assert.match(s, /Non-interactive mode/);
   assert.match(s, /quarantine purge: never/);
+  assert.match(s, /pre-existing failures: never repair/);
   assert.match(s, /verdict --strict/);
   assert.match(read('skills/finalizzze-report/SKILL.md'), /non-interactive/i);
 });

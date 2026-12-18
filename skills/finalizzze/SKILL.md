@@ -75,6 +75,7 @@ With `--non-interactive` (or when the user asks for a CI run), gates never wait.
 
 - ambiguous file or doc: keep it, list it in "to decide";
 - ambiguous fix: skip it, list it in Remaining;
+- pre-existing failures: never repair them, only guarantee no new regression;
 - README draft: write it into the report only, never overwrite the README;
 - license: keep the existing one, never choose;
 - quarantine purge: never;

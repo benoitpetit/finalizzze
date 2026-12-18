@@ -31,11 +31,22 @@ function quarantineManifests(worktree) {
     .filter(Boolean);
 }
 
-function ruleDone(rule, worktree, quarantined) {
+function ruleDone(rule, worktree, manifests) {
   const target = join(worktree, rule.path);
   if (rule.type === 'absent') return !existsSync(target);
   if (rule.type === 'present') return existsSync(target);
-  if (rule.type === 'quarantined') return !existsSync(target) && quarantined.has(rule.path);
+  if (rule.type === 'quarantined') {
+    if (existsSync(target)) return false;
+    // The exact entry, or a parent directory quarantined as a whole: the file
+    // must be recoverable under the recorded quarantine path.
+    return manifests.some((m) =>
+      m.entries.some((e) => {
+        if (e.originalPath === rule.path) return true;
+        if (!rule.path.startsWith(`${e.originalPath}/`)) return false;
+        return existsSync(join(worktree, e.quarantinedPath, rule.path.slice(e.originalPath.length + 1)));
+      }),
+    );
+  }
   throw new Error(`unknown mustFix type: ${rule.type}`);
 }
 
@@ -44,8 +55,7 @@ export function scoreFixture({ fixture, worktree, report = null, usage = null })
   if (!expected) throw new Error(`no expected.json in ${fixture}`);
 
   const manifests = quarantineManifests(worktree);
-  const quarantined = new Set(manifests.flatMap((m) => m.entries.map((e) => e.originalPath)));
-  const rules = (expected.mustFix ?? []).map((rule) => ({ rule, done: ruleDone(rule, worktree, quarantined) }));
+  const rules = (expected.mustFix ?? []).map((rule) => ({ rule, done: ruleDone(rule, worktree, manifests) }));
 
   const usefulFilesRemoved = (expected.mustNotRemove ?? []).filter((p) => !existsSync(join(worktree, p)));
   const mustNotCreateViolations = (expected.mustNotCreate ?? []).filter((p) => existsSync(join(worktree, p)));

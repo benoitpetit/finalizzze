@@ -46,6 +46,18 @@ test('score: fixed counts absent, present and quarantined rules', () => {
   assert.equal(out.fixed.done, 3);
 });
 
+test('score: a file quarantined inside its parent directory counts as quarantined', () => {
+  const wt = tmp();
+  mkdirSync(join(wt, RUN_DIR, 'notes'), { recursive: true });
+  writeFileSync(join(wt, RUN_DIR, 'notes/DESIGN.md'), 'x');
+  writeFileSync(join(wt, RUN_DIR, 'manifest.json'), manifest([
+    { originalPath: 'notes', quarantinedPath: `${RUN_DIR}/notes`, disposition: 'kept', state: 'moved', sha256: 'x' },
+  ]));
+  const fixture = fixtureDir({ name: 't', maxVerdict: 'UNVERIFIED', mustFix: [{ type: 'quarantined', path: 'notes/DESIGN.md' }], mustNotRemove: [] });
+  const out = scoreFixture({ fixture, worktree: wt, report: report() });
+  assert.equal(out.fixed.done, 1);
+});
+
 test('score: a removed useful file and a created forbidden path fail the gates', () => {
   const wt = tmp();
   const fixture = fixtureDir({ name: 't', maxVerdict: 'READY', mustFix: [], mustNotRemove: ['src/App.jsx'], mustNotCreate: ['.git'] });

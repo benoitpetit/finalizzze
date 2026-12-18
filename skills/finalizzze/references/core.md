@@ -18,7 +18,7 @@ The harness gives each skill its base directory; the core lives in the finalizzz
 | `checks run -- <command...> [--out FILE]` | audit | Runs the project checks and records exit codes, durations, output fingerprints and failing test names. |
 | `checks run --config FILE [--out FILE]` | audit | Same, from `finalizzze.config.json` (`{"checks": [...]}`). |
 | `checks compare --baseline FILE --current FILE` | report | Compares two records: `same`, `no-regression`, `new-failure` (exit 1) or `fixed`. |
-| `quarantine move <path...> --reason R --phase P [--run ID]` | clean, code, docs | Moves files to `.finalizzze/quarantine/<run>/` and records them in `manifest.json` (plus a generated `MANIFEST.md`). |
+| `quarantine move <path...> --reason R --phase P [--run ID]` | clean, code, docs | Moves files to `.finalizzze/quarantine/<run>/` and records them in `manifest.json` (plus a generated `MANIFEST.md`). Pass `--run <id>` once a run directory exists: one directory per finalizzze run, not one per move. |
 | `quarantine list / verify / restore / reconcile / purge` | report | Inspects, proves, restores or purges the quarantine. Purge keeps the manifest in `.../purged/<run>.json`. |
 | `verdict [--from .finalizzze] [--profile P] [--json] [--strict]` | report | Computes `READY` / `NO_REGRESSION` / `UNVERIFIED` / `BLOCKED` from the recorded evidence. |
 | `report [--from .finalizzze] [--json-out FILE] [--md-append FILE]` | report | Aggregates the evidence into the machine report and appends a `## Verification (machine)` section to the Markdown report. |

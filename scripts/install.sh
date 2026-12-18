@@ -93,7 +93,7 @@ EOF
 display_path() {
   case "$1" in
     "$HOME") printf '~\n' ;;
-    "$HOME"/*) printf '~/%s\n' "${1#"$HOME"/}" ;;
+    "$HOME"/*) printf '%s/%s\n' '~' "${1#"$HOME"/}" ;;
     *) printf '%s\n' "$1" ;;
   esac
 }
@@ -531,8 +531,7 @@ fi
 
 if [ -n "$dest" ]; then
   case "$dest" in
-    "~") dest="$HOME" ;;
-    "~/"*) dest="$HOME/${dest:2}" ;;
+    "~"*) dest="$HOME${dest#"~"}" ;;
   esac
   if [ "$agents_opt" != auto ]; then
     die_usage "--dest and --agents are mutually exclusive"

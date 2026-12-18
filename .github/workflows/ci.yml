@@ -27,3 +27,11 @@ jobs:
       - name: Validate skills
         if: matrix.os == 'ubuntu-latest' && matrix.node == 20
         run: npm run validate
+  lint-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax
+        run: bash -n scripts/install.sh
+      - name: ShellCheck
+        run: shellcheck scripts/install.sh

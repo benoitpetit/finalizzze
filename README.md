@@ -1,5 +1,7 @@
 # finalizzze
 
+![finalizzze — From vibe to release. A repository refinery for AI coding agents.](assets/brand/readme-banner.webp)
+
 A suite of skills for AI coding agents that finalizes a repository before its first public push or a production cut: it cleans the structure, the code and the docs, rewrites the README for end users, sets up the essential files and leaves a verified report behind.
 
 It exists for the end of a vibe-coding session: the project works, but files are everywhere, the README is a design journal, the license is missing and half the docs are agent notes. finalizzze puts it back in order interactively - it proposes, you confirm at the gates that matter.
@@ -79,12 +81,9 @@ Nothing is pushed: the push stays your decision.
 - The repo is never left red: the project's own checks run after every batch.
 - The suite never pushes, deploys or publishes.
 
-## Development
+## For contributors
 
-```bash
-npm test        # validator + installer tests (node --test)
-npm run validate   # structural check of skills/
-```
+The checks and commit rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

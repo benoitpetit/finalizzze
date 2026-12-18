@@ -18,4 +18,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ### Removed
 
-- Internal design specs/plans and the branding banner/section; the README now targets end users.
+- Internal design specs/plans and the Brand identity write-up; the visual banner stays. The README no longer points to `docs/` or duplicates development details.

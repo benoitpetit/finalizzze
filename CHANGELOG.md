@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-18
+
+### Fixed
+
+- The quarantine test compares the recorded repo root with the physical path (`/var` is a symlink to `/private/var` on macOS), so the macOS CI jobs pass.
+
 ## [2.1.0] - 2026-12-18
 
 ### Changed

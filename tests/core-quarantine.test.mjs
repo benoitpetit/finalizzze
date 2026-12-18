@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync, symlinkSync, readlinkSync, lstatSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync, symlinkSync, readlinkSync, lstatSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,7 +27,7 @@ test('move records every file in manifest.json and MANIFEST.md', () => {
   assert.equal(m.schema, 1);
   assert.equal(m.runId, out.runId);
   assert.match(m.session, /^[0-9a-f-]{36}$/);
-  assert.equal(m.repoRoot, d);
+  assert.equal(m.repoRoot, realpathSync(d), 'the repo root is the physical path (macOS /var -> /private/var)');
   assert.equal(m.entries.length, 2);
 
   const e = m.entries.find((x) => x.originalPath === 'src/old file é.js');

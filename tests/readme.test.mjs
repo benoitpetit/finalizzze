@@ -92,6 +92,14 @@ test('README no longer points to a design docs area', () => {
   assert.ok(!existsSync(join(ROOT, 'docs')));
 });
 
+test('COMPATIBILITY.md lists every supported client', () => {
+  const body = installer.match(/is_client_name\(\) \{([\s\S]*?)\n\}/)[1];
+  const line = body.split('\n').find((l) => l.includes('return 0'));
+  const clients = line.split(')')[0].trim().split('|').map((s) => s.trim());
+  const compat = read('COMPATIBILITY.md');
+  for (const c of clients) assert.match(compat, new RegExp(`\`${c}\``), `${c} missing from COMPATIBILITY.md`);
+});
+
 test('contributor commands and CI versions match the manifest', () => {
   const pkg = JSON.parse(read('package.json'));
   const contributing = read('CONTRIBUTING.md');

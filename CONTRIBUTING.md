@@ -28,6 +28,16 @@ npm run validate  # structural check of skills/
 
 `tests/validate-skills.test.mjs`, `tests/install.test.mjs`, `tests/skill-content.test.mjs` and `tests/readme.test.mjs` run with `node --test`. Every behavior change comes with a test (write it first, watch it fail). The installer tests cover every supported client path, aliases, auto-detection, conflicts and the Claude Desktop bundles; the README test checks its claims against the installer and the source tree.
 
+## Client compatibility
+
+`COMPATIBILITY.md` records which clients actually load the skills (the installer tests already cover every path and alias). To verify one:
+
+1. `HOME=$(mktemp -d) bash scripts/install.sh --agents <client>` (or `--dest <dir>`)
+2. Start the client, open its skills list (or ask it to list its skills), and check that the seven `finalizzze*` skills appear.
+3. Record the client version and the date in `COMPATIBILITY.md`.
+
+Clients read skills at startup: restart the session after installing.
+
 ## Commits
 
 Small and logical, prefixed like `feat:`, `fix:`, `docs:`, `chore:`, `clean:`. One concern per commit.

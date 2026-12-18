@@ -5,9 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-18
+
 ### Added
 
 - npm installation path: `npx finalizzze` or `npm i -g finalizzze` installs the skills through the same installer (copies by default, since a symlink into the npx cache would break). The package ships the skills, the core and the installer.
+- npm package link in the README and here: [finalizzze on npm](https://www.npmjs.com/package/finalizzze).
+
+### Changed
+
+- Every script is `.js` (the package is `type: module`); the shipped core carries its own `{"type":"module"}` marker so it stays ESM when copied outside the repository.
 
 ## [2.1.3] - 2026-12-18
 

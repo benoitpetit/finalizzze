@@ -2,6 +2,8 @@
 
 ![finalizzze — From vibe to release. A repository refinery for AI coding agents.](assets/brand/readme-banner.webp)
 
+[![npm](https://img.shields.io/npm/v/finalizzze.svg)](https://www.npmjs.com/package/finalizzze)
+
 A suite of skills for AI coding agents that finalizes a repository before its first public push or a production cut: it cleans the structure, the code and the docs, rewrites the README for end users, sets up the essential files and leaves a verified report behind.
 
 It exists for the end of a vibe-coding session: the project works, but files are everywhere, the README is a design journal, the license is missing and half the docs are agent notes. finalizzze puts it back in order interactively - it proposes, you confirm at the gates that matter.
@@ -21,7 +23,7 @@ cd finalizzze
 bash scripts/install.sh
 ```
 
-Or through npm (Node.js 20+):
+Or through npm (Node.js 20+) - [`finalizzze` on npm](https://www.npmjs.com/package/finalizzze):
 
 ```bash
 npx finalizzze          # one-shot install into the detected clients

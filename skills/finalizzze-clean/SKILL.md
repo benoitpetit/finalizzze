@@ -15,7 +15,7 @@ Put the project tree back in order: parasite files out, structure sane, names co
 - `.finalizzze/` is gitignored. If it is not, add the rule to `.gitignore` in the same commit.
 - Never delete here. Purge only at the end of the run, on explicit confirmation from the user.
 - A timestamp directory from a previous run is never reused or overwritten: create a new one.
-- Prefer the core when available: `node <finalizzze-skill-dir>/core/cli.mjs quarantine move <path...> --reason R --phase clean` writes `manifest.json` and regenerates `MANIFEST.md`; the manual protocol above stays the fallback.
+- Prefer the core when available: `node <finalizzze-skill-dir>/core/cli.js quarantine move <path...> --reason R --phase clean` writes `manifest.json` and regenerates `MANIFEST.md`; the manual protocol above stays the fallback.
 
 ## Categories
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Copy a fixture into a throwaway worktree: project/ only, then setup.sh,
 // then git init + one commit unless the fixture opts out (expected.git === false).
-// Usage: node evals/materialize.mjs <fixture> <dest>
+// Usage: node evals/materialize.js <fixture> <dest>
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -44,7 +44,7 @@ export function materialize(name, dest) {
 export function run(argv, io) {
   const [name, dest] = argv;
   if (!name || !dest) {
-    io.err('usage: node evals/materialize.mjs <fixture> <dest>');
+    io.err('usage: node evals/materialize.js <fixture> <dest>');
     return 2;
   }
   materialize(name, dest);
@@ -53,6 +53,6 @@ export function run(argv, io) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { createIo } = await import('../skills/finalizzze/core/lib/output.mjs');
+  const { createIo } = await import('../skills/finalizzze/core/lib/output.js');
   process.exit(run(process.argv.slice(2), createIo()) ?? 0);
 }

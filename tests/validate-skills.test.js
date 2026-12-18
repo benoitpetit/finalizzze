@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const SCRIPT = fileURLToPath(new URL('../scripts/validate-skills.mjs', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../scripts/validate-skills.js', import.meta.url));
 
 function fixture(skills) {
   const root = mkdtempSync(join(tmpdir(), 'finalizzze-'));

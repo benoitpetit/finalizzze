@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CLI = join(ROOT, 'skills/finalizzze/core/cli.mjs');
+const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const run = (...args) => spawnSync(process.execPath, [CLI, 'secret-scan', ...args], { encoding: 'utf8' });
 
 // Fake secrets are assembled at runtime: an inline matching literal would
@@ -24,7 +24,7 @@ const git = (dir, ...args) => {
 
 test('a clean tree has no findings and exits 0', () => {
   const d = tmp();
-  writeFileSync(join(d, 'app.mjs'), 'console.log("hello");\n');
+  writeFileSync(join(d, 'app.js'), 'console.log("hello");\n');
   const r = run('--path', d, '--json');
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout);

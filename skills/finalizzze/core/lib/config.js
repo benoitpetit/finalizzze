@@ -2,7 +2,7 @@
 // Precedence: CLI flag > config file > default.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseArgs } from './args.mjs';
+import { parseArgs } from './args.js';
 
 export const PROFILES = ['quick', 'standard', 'strict'];
 

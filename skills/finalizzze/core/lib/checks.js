@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { parseArgs } from './args.mjs';
+import { parseArgs } from './args.js';
 
 const TAIL = 4000;
 const MAX_BUFFER = 64 * 1024 * 1024;

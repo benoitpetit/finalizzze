@@ -145,10 +145,10 @@ test('docs: MAINTAINER documents are protected from quarantine', () => {
 });
 
 test('every core command referenced by a skill exists in the core CLI', () => {
-  const help = execFileSync(process.execPath, [join(ROOT, 'skills/finalizzze/core/cli.mjs'), '--help'], { encoding: 'utf8' });
+  const help = execFileSync(process.execPath, [join(ROOT, 'skills/finalizzze/core/cli.js'), '--help'], { encoding: 'utf8' });
   const mentions = new Set();
   for (const f of allSkillMarkdown()) {
-    for (const m of readFileSync(f, 'utf8').matchAll(/core\/cli\.mjs ([a-z-]+)/g)) mentions.add(m[1]);
+    for (const m of readFileSync(f, 'utf8').matchAll(/core\/cli\.js ([a-z-]+)/g)) mentions.add(m[1]);
   }
   assert.ok(mentions.size > 0, 'no skill references the core');
   for (const c of mentions) assert.match(help, new RegExp(`\\b${c}\\b`), `${c} is referenced but not implemented`);

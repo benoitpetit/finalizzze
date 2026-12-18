@@ -1,11 +1,11 @@
 # The deterministic core
 
-The core is a small zero-dependency Node CLI shipped with the router skill: `core/cli.mjs`, next to this skill's `SKILL.md`. It performs the mechanical operations the skills would otherwise do by hand, and its output is the evidence recorded in `.finalizzze/` and in the report.
+The core is a small zero-dependency Node CLI shipped with the router skill: `core/cli.js`, next to this skill's `SKILL.md`. It performs the mechanical operations the skills would otherwise do by hand, and its output is the evidence recorded in `.finalizzze/` and in the report.
 
 Run it from the project being finalized:
 
 ```bash
-node <finalizzze-skill-dir>/core/cli.mjs <command> [options]
+node <finalizzze-skill-dir>/core/cli.js <command> [options]
 ```
 
 The harness gives each skill its base directory; the core lives in the finalizzze router's.

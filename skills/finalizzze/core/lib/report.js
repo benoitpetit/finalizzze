@@ -5,9 +5,9 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { parseArgs } from './args.mjs';
-import { compareRecords } from './checks.mjs';
-import { computeVerdict } from './verdict.mjs';
+import { parseArgs } from './args.js';
+import { compareRecords } from './checks.js';
+import { computeVerdict } from './verdict.js';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 

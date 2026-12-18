@@ -5,9 +5,9 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { parseArgs } from './args.mjs';
-import { readConfigFile } from './config.mjs';
-import { globToRegExp } from './glob.mjs';
+import { parseArgs } from './args.js';
+import { readConfigFile } from './config.js';
+import { globToRegExp } from './glob.js';
 
 const QROOT = '.finalizzze/quarantine';
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;

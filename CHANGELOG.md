@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+### Added
+
+- npm installation path: `npx finalizzze` or `npm i -g finalizzze` installs the skills through the same installer (copies by default, since a symlink into the npx cache would break). The package ships the skills, the core and the installer.
+
 ## [2.1.3] - 2026-12-18
 
 ### Fixed

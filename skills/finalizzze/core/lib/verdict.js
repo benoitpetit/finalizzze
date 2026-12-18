@@ -6,10 +6,10 @@
 // Missing evidence is never assumed green.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseArgs } from './args.mjs';
-import { compareRecords } from './checks.mjs';
-import { hashPath } from './quarantine.mjs';
-import { PROFILES, readConfigFile } from './config.mjs';
+import { parseArgs } from './args.js';
+import { compareRecords } from './checks.js';
+import { hashPath } from './quarantine.js';
+import { PROFILES, readConfigFile } from './config.js';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 const RANK = { BLOCKED: 0, UNVERIFIED: 1, NO_REGRESSION: 2, READY: 3 };

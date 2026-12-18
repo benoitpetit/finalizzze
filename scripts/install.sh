@@ -528,13 +528,13 @@ done
 [ "$skill_count" -gt 0 ] || die "no skills found in $SRC"
 
 if command -v node >/dev/null 2>&1; then
-  if [ -f "$ROOT/scripts/validate-skills.mjs" ]; then
-    if ! validation=$(node "$ROOT/scripts/validate-skills.mjs" --root "$ROOT/skills" 2>&1); then
+  if [ -f "$ROOT/scripts/validate-skills.js" ]; then
+    if ! validation=$(node "$ROOT/scripts/validate-skills.js" --root "$ROOT/skills" 2>&1); then
       printf '%s\n' "$validation" >&2
       die "skills failed validation; fix them before installing"
     fi
   fi
-elif [ -f "$ROOT/scripts/validate-skills.mjs" ]; then
+elif [ -f "$ROOT/scripts/validate-skills.js" ]; then
   warn "Node.js not found; skipping skill validation (the skills themselves have no dependencies)"
 fi
 

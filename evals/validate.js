@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Check that every eval fixture is well formed and clean for this repository.
-// Usage: node evals/validate.mjs
+// Usage: node evals/validate.js
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { scanTree } from '../skills/finalizzze/core/lib/secret-scan.mjs';
+import { scanTree } from '../skills/finalizzze/core/lib/secret-scan.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FIXTURES = join(ROOT, 'evals/fixtures');
@@ -70,6 +70,6 @@ export function run(io) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { createIo } = await import('../skills/finalizzze/core/lib/output.mjs');
+  const { createIo } = await import('../skills/finalizzze/core/lib/output.js');
   process.exit(run(createIo()) ?? 0);
 }

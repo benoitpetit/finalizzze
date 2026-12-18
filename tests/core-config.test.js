@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CLI = join(ROOT, 'skills/finalizzze/core/cli.mjs');
+const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-config-'));
 const write = (dir, name, value) => {
   mkdirSync(dir, { recursive: true });

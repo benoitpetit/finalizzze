@@ -21,6 +21,15 @@ cd finalizzze
 bash scripts/install.sh
 ```
 
+Or through npm (Node.js 20+):
+
+```bash
+npx finalizzze          # one-shot install into the detected clients
+npm i -g finalizzze     # or install it globally, then: finalizzze --all
+```
+
+The npm path copies the skills (a stable snapshot); the git clone symlinks them so updates are picked up immediately.
+
 The installer validates the suite when Node is available, detects the AI clients installed on the machine, and installs all seven skills into each one. Supported clients:
 
 | Client (`--agents`) | Covers | Skills directory |
@@ -113,7 +122,7 @@ Install the skills, open your project, and ask your agent to finalize it ("final
 
 Each skill also works alone with a narrower mandate; the router is the normal entry point.
 
-With Node available, each phase runs the deterministic core shipped with the `finalizzze` skill (`core/cli.mjs`): secret scan, Baseline capture and comparison, transactional quarantine, verdict and machine report. The skills keep the judgment; the core produces the evidence (see `skills/finalizzze/references/core.md`). Without Node, the skills follow their manual procedure and say so in the report.
+With Node available, each phase runs the deterministic core shipped with the `finalizzze` skill (`core/cli.js`): secret scan, Baseline capture and comparison, transactional quarantine, verdict and machine report. The skills keep the judgment; the core produces the evidence (see `skills/finalizzze/references/core.md`). Without Node, the skills follow their manual procedure and say so in the report.
 
 ## How a run works
 

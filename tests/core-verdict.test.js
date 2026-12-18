@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { computeVerdict } from '../skills/finalizzze/core/lib/verdict.mjs';
+import { computeVerdict } from '../skills/finalizzze/core/lib/verdict.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CLI = join(ROOT, 'skills/finalizzze/core/cli.mjs');
+const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-verdict-'));
 const write = (dir, name, value) => {
   mkdirSync(dir, { recursive: true });

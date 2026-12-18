@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node scripts/changelog-notes.mjs <version> [CHANGELOG]
+// Usage: node scripts/changelog-notes.js <version> [CHANGELOG]
 // Print the body of the "## [<version>]" section, without the heading and
 // without trailing blank lines - ready for `gh release create --notes-file`.
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ export function changelogNotes(version, changelog) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [version, file = new URL('../CHANGELOG.md', import.meta.url)] = process.argv.slice(2);
   if (!version) {
-    console.error('usage: node scripts/changelog-notes.mjs <version> [CHANGELOG]');
+    console.error('usage: node scripts/changelog-notes.js <version> [CHANGELOG]');
     process.exit(2);
   }
   const notes = changelogNotes(version, readFileSync(file, 'utf8'));

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Structural validator for skills/<name>/SKILL.md.
-// Usage: node scripts/validate-skills.mjs [--root <dir>]
+// Usage: node scripts/validate-skills.js [--root <dir>]
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 

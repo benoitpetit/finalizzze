@@ -9,7 +9,7 @@ You can expect an acknowledgement within a few days. If the report is valid, a f
 ## Scope
 
 - The skills' instructions: a skill that could make an agent delete data, leak secrets or push unreviewed changes counts as a vulnerability.
-- The scripts: `scripts/install.sh`, `scripts/validate-skills.mjs`.
+- The scripts: `scripts/install.sh`, `scripts/validate-skills.js`.
 - The installer writes only into the selected skills directories (or the chosen `--bundle` directory), never executes the skills, and refuses to replace a real skill directory without `--force`.
 
 Not in scope: the behavior of the target repositories the suite is run on, or an agent ignoring its instructions in ways unrelated to these files.

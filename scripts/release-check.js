@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Usage: node scripts/release-check.mjs <tag>
+// Usage: node scripts/release-check.js <tag>
 // The tag (vX.Y.Z) must equal package.json's version and have a CHANGELOG section.
 import { readFileSync } from 'node:fs';
 
 const tag = process.argv[2];
 if (!tag) {
-  console.error('usage: node scripts/release-check.mjs <tag>');
+  console.error('usage: node scripts/release-check.js <tag>');
   process.exit(2);
 }
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));

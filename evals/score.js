@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Score one finalizzze run against a fixture's expected.json.
-// Usage: node evals/score.mjs --fixture evals/fixtures/<name> --worktree <after> --report <FINALIZZZE-REPORT.json> [--usage <usage.json>]
+// Usage: node evals/score.js --fixture evals/fixtures/<name> --worktree <after> --report <FINALIZZZE-REPORT.json> [--usage <usage.json>]
 // Output: one JSON object with the five indicators of the audit
 // (fixed, regressions, useful files removed, gates respected, verdict),
 // plus the token/time usage when a usage file is given.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseArgs } from '../skills/finalizzze/core/lib/args.mjs';
-import { compareRecords } from '../skills/finalizzze/core/lib/checks.mjs';
+import { parseArgs } from '../skills/finalizzze/core/lib/args.js';
+import { compareRecords } from '../skills/finalizzze/core/lib/checks.js';
 
 const RANK = { BLOCKED: 0, UNVERIFIED: 1, NO_REGRESSION: 2, READY: 3 };
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
@@ -100,6 +100,6 @@ export function run(argv, io) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { createIo } = await import('../skills/finalizzze/core/lib/output.mjs');
+  const { createIo } = await import('../skills/finalizzze/core/lib/output.js');
   process.exit(run(process.argv.slice(2), createIo()) ?? 0);
 }

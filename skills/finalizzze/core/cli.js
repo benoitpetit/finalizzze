@@ -2,9 +2,9 @@
 // finalizzze core: deterministic checks the finalizzze skills rely on.
 // Zero dependencies; Node.js 20+.
 //
-// Usage: node core/cli.mjs <command> [options]
+// Usage: node core/cli.js <command> [options]
 // Exit codes: 0 success, 1 findings/failure, 2 usage error.
-import { createIo } from './lib/output.mjs';
+import { createIo } from './lib/output.js';
 
 const io = createIo();
 
@@ -15,18 +15,18 @@ function notImplemented(name) {
 
 // Each command replaces its stub with `(argv, io) => import(...).then((m) => m.run(argv, io))`.
 const COMMANDS = {
-  'secret-scan': (argv, io) => import('./lib/secret-scan.mjs').then((m) => m.run(argv, io)),
-  checks: (argv, io) => import('./lib/checks.mjs').then((m) => m.run(argv, io)),
-  quarantine: (argv, io) => import('./lib/quarantine.mjs').then((m) => m.run(argv, io)),
-  verdict: (argv, io) => import('./lib/verdict.mjs').then((m) => m.run(argv, io)),
-  report: (argv, io) => import('./lib/report.mjs').then((m) => m.run(argv, io)),
-  config: (argv, io) => import('./lib/config.mjs').then((m) => m.run(argv, io)),
+  'secret-scan': (argv, io) => import('./lib/secret-scan.js').then((m) => m.run(argv, io)),
+  checks: (argv, io) => import('./lib/checks.js').then((m) => m.run(argv, io)),
+  quarantine: (argv, io) => import('./lib/quarantine.js').then((m) => m.run(argv, io)),
+  verdict: (argv, io) => import('./lib/verdict.js').then((m) => m.run(argv, io)),
+  report: (argv, io) => import('./lib/report.js').then((m) => m.run(argv, io)),
+  config: (argv, io) => import('./lib/config.js').then((m) => m.run(argv, io)),
 };
 
 function usage() {
   io.out('finalizzze core');
   io.out('');
-  io.out('Usage: node core/cli.mjs <command> [options]');
+  io.out('Usage: node core/cli.js <command> [options]');
   io.out('');
   io.out('Commands:');
   for (const name of Object.keys(COMMANDS)) io.out(`  ${name}`);

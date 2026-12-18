@@ -1,15 +1,15 @@
 // Deterministic secret scanning: working tree and git history.
-// Zero dependencies. High-confidence patterns only (see secret-patterns.mjs):
+// Zero dependencies. High-confidence patterns only (see secret-patterns.js):
 // a heuristic hit must never BLOCK a verdict, so heuristics stay a judgment
 // call for the auditing agent.
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { PATTERNS } from './secret-patterns.mjs';
-import { parseArgs } from './args.mjs';
-import { readConfigFile } from './config.mjs';
-import { globToRegExp } from './glob.mjs';
+import { PATTERNS } from './secret-patterns.js';
+import { parseArgs } from './args.js';
+import { readConfigFile } from './config.js';
+import { globToRegExp } from './glob.js';
 
 // Tool scratch directories and vendored trees are never scanned.
 const SKIP_DIRS = new Set(['node_modules', 'vendor', '.venv', 'dist', 'build', 'target', '.git', '.finalizzze', '.superpowers']);

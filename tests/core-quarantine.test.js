@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CLI = join(ROOT, 'skills/finalizzze/core/cli.mjs');
+const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-q-'));
 const run = (dir, ...args) => spawnSync(process.execPath, [CLI, 'quarantine', ...args], { cwd: dir, encoding: 'utf8' });
 const RUN_ID = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;

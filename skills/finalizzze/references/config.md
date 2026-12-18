@@ -1,6 +1,6 @@
 # Configuration and profiles
 
-`finalizzze.config.json` at the project root, read by the core (`core/cli.mjs config show|validate`) and by the skills. Precedence: CLI flag > config file > default. Unknown keys warn; invalid values are an error (exit 2).
+`finalizzze.config.json` at the project root, read by the core (`core/cli.js config show|validate`) and by the skills. Precedence: CLI flag > config file > default. Unknown keys warn; invalid values are an error (exit 2).
 
 ## Schema
 

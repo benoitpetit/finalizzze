@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { scoreFixture } from '../evals/score.mjs';
-import { validateEvals } from '../evals/validate.mjs';
-import { materialize } from '../evals/materialize.mjs';
+import { scoreFixture } from '../evals/score.js';
+import { validateEvals } from '../evals/validate.js';
+import { materialize } from '../evals/materialize.js';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-evals-'));
 const fixtureDir = (expected) => {

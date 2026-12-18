@@ -25,7 +25,7 @@ jobs:
       - name: Verdict gate
         run: |
           if [ -f .finalizzze/secrets.json ]; then
-            node skills/finalizzze/core/cli.mjs verdict --strict
+            node skills/finalizzze/core/cli.js verdict --strict
           else
             echo "No evidence produced; nothing to gate."
           fi

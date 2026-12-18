@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from '../skills/finalizzze/core/lib/args.mjs';
+import { parseArgs } from '../skills/finalizzze/core/lib/args.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CLI = join(ROOT, 'skills/finalizzze/core/cli.mjs');
+const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
 
 test('core --help lists every command and exits 0', () => {

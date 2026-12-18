@@ -37,3 +37,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 - The installer treats any non-skill entry at a destination (regular file, foreign symlink) as a conflict before changing anything: no partial install, and `--force` really replaces it.
 - One version source (`package.json`): the installer and the Claude plugin bundle no longer disagree.
 - `npm test` uses the explicit test files and works from Node 20 to 26 (Node 24 failed with the directory argument); CI runs a Node 20/22/24/26 matrix on Ubuntu and macOS.
+
+## [1.3.0] - 2026-12-18
+
+### Added
+
+- A deterministic core shipped with the router skill (`skills/finalizzze/core/`): secret scanning of the tree and of git history, Baseline capture and comparison, transactional quarantine, verdict computation and the machine report. Zero dependency, Node 20+.
+- `FINALIZZZE-REPORT.json` alongside the Markdown report (`core/cli.mjs report`).
+- Every skill calls the core when Node is available and falls back to its manual procedure otherwise (`core: skipped (node not found)`).
+
+### Changed
+
+- The quarantine record is now `manifest.json` (SHA-256 per item, restore/reconcile/purge history) with a generated `MANIFEST.md`, instead of a hand-written Markdown table.
+- A secret found in history, a new failing check, a tampered quarantine or missing evidence now yields `BLOCKED` / `UNVERIFIED` from `core/cli.mjs verdict` instead of a report written by hand.

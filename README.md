@@ -113,6 +113,8 @@ Install the skills, open your project, and ask your agent to finalize it ("final
 
 Each skill also works alone with a narrower mandate; the router is the normal entry point.
 
+With Node available, each phase runs the deterministic core shipped with the `finalizzze` skill (`core/cli.mjs`): secret scan, Baseline capture and comparison, transactional quarantine, verdict and machine report. The skills keep the judgment; the core produces the evidence (see `skills/finalizzze/references/core.md`). Without Node, the skills follow their manual procedure and say so in the report.
+
 ## How a run works
 
 Ask your agent to finalize the project ("finalizzze", "prêt à publier", "clean the repo before pushing"). The router:
@@ -127,7 +129,7 @@ Nothing is pushed: the push stays your decision.
 
 ## Safety
 
-- Removed files go to `.finalizzze/quarantine/<timestamp>/` with a manifest; they are purged only on explicit confirmation.
+- Removed files go to `.finalizzze/quarantine/<timestamp>/` with a JSON manifest (SHA-256 per item, restore and purge history); they are purged only on explicit confirmation.
 - Design, plan and spec docs are quarantined by default (MAINTAINER docs - ADRs, runbooks, security docs, migrations, `AGENTS.md` - are protected), and the README is checked claim by claim against the source.
 - Secrets are scanned in the tree before any WIP commit and in history before a public push; they are flagged, never purged, and git history is never rewritten.
 - Checks run after every batch and no new failure is allowed against the Baseline.

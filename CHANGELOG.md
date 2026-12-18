@@ -22,3 +22,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 ### Removed
 
 - Internal working notes; the README is now end-user documentation and the visual banner stays. The README no longer points to a separate docs area or duplicates development details.
+
+## [1.2.0] - 2026-12-18
+
+### Added
+
+- Four finalization verdicts in the report: `READY`, `NO_REGRESSION`, `UNVERIFIED`, `BLOCKED` (a project without tests is never `READY`; a secret in history blocks publication).
+- A pre-snapshot secret scan in the router before any WIP commit, and a history scan required for a `READY` publish verdict.
+- A `MAINTAINER` documentation class, protected from quarantine: ADRs, contractual specs, runbooks, security docs, migrations/restore procedures, `AGENTS.md` and agent instructions.
+
+### Fixed
+
+- The skill validator now fails outside a skills tree or when zero skill is checked (it used to exit 0 after checking nothing).
+- The installer treats any non-skill entry at a destination (regular file, foreign symlink) as a conflict before changing anything: no partial install, and `--force` really replaces it.
+- One version source (`package.json`): the installer and the Claude plugin bundle no longer disagree.
+- `npm test` uses the explicit test files and works from Node 20 to 26 (Node 24 failed with the directory argument); CI runs a Node 20/22/24/26 matrix on Ubuntu and macOS.

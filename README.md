@@ -117,19 +117,19 @@ Each skill also works alone with a narrower mandate; the router is the normal en
 
 Ask your agent to finalize the project ("finalizzze", "prêt à publier", "clean the repo before pushing"). The router:
 
-1. checks git (no repo: proposes `git init`; if you decline, read-only mode), creates a `finalizzze/<date>` working branch and commits any WIP;
+1. checks git (no repo: proposes `git init`; if you decline, read-only mode), reads the working tree and scans tracked and untracked files for secrets (a flagged file is never committed), then creates a `finalizzze/<date>` working branch and commits the WIP;
 2. runs the full A-Z audit and shows you the plan - you decide the scope, and whether pre-existing failures get repaired or only "not made worse" (the default);
 3. runs all phases in order: clean, code, docs, git hygiene, with small commits; any phase skipped on your request is recorded in the report;
 4. stops at the gates: ambiguous files/fixes, the README draft, the license choice, the final quarantine purge;
-5. re-runs the full A-Z audit and Baseline on the final tree, fixes or routes back anything new, then leaves `FINALIZZZE-REPORT.md` on the branch: what was found, what was done, what was skipped, what remains.
+5. re-runs the full A-Z audit and Baseline on the final tree, fixes or routes back anything new, then leaves `FINALIZZZE-REPORT.md` on the branch with its verdict - `READY`, `NO_REGRESSION` (no new failure, pre-existing ones remain), `UNVERIFIED` (missing evidence) or `BLOCKED` (secret, broken build, failed critical check) - and what was found, what was done, what was skipped, what remains.
 
 Nothing is pushed: the push stays your decision.
 
 ## Safety
 
 - Removed files go to `.finalizzze/quarantine/<timestamp>/` with a manifest; they are purged only on explicit confirmation.
-- Design, plan and spec docs are quarantined by default, and the README is checked claim by claim against the source.
-- Git history is never rewritten; secrets are flagged, not purged.
+- Design, plan and spec docs are quarantined by default (MAINTAINER docs - ADRs, runbooks, security docs, migrations, `AGENTS.md` - are protected), and the README is checked claim by claim against the source.
+- Secrets are scanned in the tree before any WIP commit and in history before a public push; they are flagged, never purged, and git history is never rewritten.
 - Checks run after every batch and no new failure is allowed against the Baseline.
 - The suite never pushes, deploys or publishes.
 

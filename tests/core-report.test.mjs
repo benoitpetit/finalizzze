@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const CLI = join(ROOT, 'skills/finalizzze/core/cli.mjs');
+const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-report-'));
+const write = (dir, name, value) => {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, name), JSON.stringify(value));
+};
+const cmd = (o = {}) => ({ command: 'npm test', cwd: '.', exitCode: 0, durationMs: 1, outputSha256: 'a', outputTail: '', failing: [], ...o });
+
+test('report emits the machine report and appends the MD section', () => {
+  const d = tmp();
+  write(d, 'checks-current.json', { schema: 1, commands: [cmd()] });
+  write(d, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
+  write(d, 'secrets.json', { schema: 1, ok: true, scanned: 3, skipped: 0, findings: [], history: null });
+
+  const out = join(d, 'report.json');
+  const md = join(d, 'FINALIZZZE-REPORT.md');
+  writeFileSync(md, '# existing report\n');
+
+  const r = spawnSync(process.execPath, [CLI, 'report', '--from', d, '--json-out', out, '--md-append', md], { cwd: d, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+
+  const rep = JSON.parse(readFileSync(out, 'utf8'));
+  assert.equal(rep.schema, 1);
+  assert.equal(rep.verdict.status, 'READY');
+  assert.equal(rep.checks.status, 'same');
+  assert.equal(rep.secrets.tree.findings, 0);
+  assert.equal(rep.secrets.history, null);
+  assert.deepEqual(rep.quarantine.runs, []);
+  assert.equal(rep.repo.branch, null, 'no git in the fixture');
+  assert.match(rep.generatedAt, /^\d{4}-\d{2}-\d{2}T/);
+
+  const mdContent = readFileSync(md, 'utf8');
+  assert.match(mdContent, /^# existing report/);
+  assert.match(mdContent, /## Verification \(machine\)/);
+  assert.match(mdContent, /verdict: READY/);
+});
+
+test('report on an empty evidence directory is honest about missing data', () => {
+  const d = tmp();
+  const r = spawnSync(process.execPath, [CLI, 'report', '--from', d, '--json'], { cwd: d, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const rep = JSON.parse(r.stdout);
+  assert.equal(rep.verdict.status, 'UNVERIFIED');
+  assert.equal(rep.checks.status, 'missing');
+  assert.equal(rep.secrets, null);
+});

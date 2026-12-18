@@ -1,0 +1,115 @@
+// Machine-readable final report, in addition to the human FINALIZZZE-REPORT.md.
+// It aggregates the evidence already recorded in .finalizzze/: verdict, check
+// comparison, secret scan and quarantine runs. It never regenerates the
+// Markdown report: --md-append only appends a Verification section.
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { parseArgs } from './args.mjs';
+import { compareRecords } from './checks.mjs';
+import { computeVerdict } from './verdict.mjs';
+
+const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
+
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function gitInfo() {
+  const branch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' });
+  const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+  if (branch.status !== 0 || head.status !== 0) return { branch: null, head: null };
+  return { branch: branch.stdout.trim(), head: head.stdout.trim() };
+}
+
+function quarantineSummary(dir) {
+  const qdir = join(dir, 'quarantine');
+  if (!existsSync(qdir)) return [];
+  const runs = [];
+  for (const id of readdirSync(qdir)) {
+    if (!RUN_ID_RE.test(id) || !statSync(join(qdir, id)).isDirectory()) continue;
+    const m = readJson(join(qdir, id, 'manifest.json'));
+    if (!m) {
+      runs.push({ runId: id, entries: 0, error: 'manifest unreadable' });
+      continue;
+    }
+    const count = (disposition) => m.entries.filter((e) => e.disposition === disposition).length;
+    runs.push({ runId: id, entries: m.entries.length, kept: count('kept'), restored: count('restored'), purged: count('purged') });
+  }
+  return runs.sort((a, b) => a.runId.localeCompare(b.runId));
+}
+
+export function buildReport({ dir = '.finalizzze', profile = 'standard' } = {}) {
+  const verdict = computeVerdict({ dir, profile });
+
+  const baseline = readJson(join(dir, 'checks-baseline.json'));
+  const current = readJson(join(dir, 'checks-current.json'));
+  const checks = baseline && current ? { status: compareRecords(baseline, current).status } : { status: 'missing' };
+
+  const secrets = readJson(join(dir, 'secrets.json'));
+  const secretsSummary = secrets
+    ? {
+        tree: { findings: (secrets.findings ?? []).length, scanned: secrets.scanned ?? null },
+        history: secrets.history
+          ? { findings: (secrets.history.findings ?? []).length, truncated: Boolean(secrets.history.truncated) }
+          : null,
+      }
+    : null;
+
+  return {
+    schema: 1,
+    generatedAt: new Date().toISOString(),
+    repo: gitInfo(),
+    verdict,
+    checks,
+    secrets: secretsSummary,
+    quarantine: { runs: quarantineSummary(dir) },
+  };
+}
+
+function renderSection(rep) {
+  const v = rep.verdict;
+  const entries = rep.quarantine.runs.reduce((n, r) => n + r.entries, 0);
+  return [
+    '## Verification (machine)',
+    '',
+    `- generated: ${rep.generatedAt}`,
+    `- verdict: ${v.status}${v.reasons.length ? ` - ${v.reasons.join('; ')}` : ''}`,
+    `- checks: ${rep.checks.status}`,
+    `- secrets: ${rep.secrets ? `tree ${rep.secrets.tree.findings} finding(s), history ${rep.secrets.history ? `${rep.secrets.history.findings} finding(s)` : 'not scanned'}` : 'not scanned'}`,
+    `- quarantine: ${rep.quarantine.runs.length} run(s), ${entries} entr${entries === 1 ? 'y' : 'ies'}`,
+    `- repo: ${rep.repo.branch ?? 'n/a'} @ ${rep.repo.head ? rep.repo.head.slice(0, 7) : 'n/a'}`,
+    '',
+  ].join('\n');
+}
+
+export function run(argv, io) {
+  let parsed;
+  try {
+    parsed = parseArgs(argv, { boolean: ['json'], value: ['from', 'json-out', 'md-append', 'profile'] });
+  } catch (e) {
+    io.err(`report: ${e.message}`);
+    return 2;
+  }
+  const rep = buildReport({ dir: parsed.flags.from ?? '.finalizzze', profile: parsed.flags.profile ?? 'standard' });
+
+  if (parsed.flags['json-out']) {
+    mkdirSync(dirname(parsed.flags['json-out']), { recursive: true });
+    writeFileSync(parsed.flags['json-out'], `${JSON.stringify(rep, null, 2)}\n`);
+  }
+  if (parsed.flags['md-append']) appendFileSync(parsed.flags['md-append'], `\n${renderSection(rep)}`);
+
+  if (parsed.flags.json) {
+    io.json(rep);
+  } else if (!parsed.flags['json-out'] && !parsed.flags['md-append']) {
+    io.out(`verdict: ${rep.verdict.status}`);
+    io.out(`checks: ${rep.checks.status}`);
+  } else {
+    io.out(`report written${parsed.flags['json-out'] ? ` to ${parsed.flags['json-out']}` : ''}${parsed.flags['md-append'] ? ` (appended to ${parsed.flags['md-append']})` : ''}`);
+  }
+  return 0;
+}

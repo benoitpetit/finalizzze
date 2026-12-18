@@ -19,7 +19,7 @@ const COMMANDS = {
   checks: (argv, io) => import('./lib/checks.mjs').then((m) => m.run(argv, io)),
   quarantine: (argv, io) => import('./lib/quarantine.mjs').then((m) => m.run(argv, io)),
   verdict: (argv, io) => import('./lib/verdict.mjs').then((m) => m.run(argv, io)),
-  report: () => notImplemented('report'),
+  report: (argv, io) => import('./lib/report.mjs').then((m) => m.run(argv, io)),
 };
 
 function usage() {

@@ -50,3 +50,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 - The quarantine record is now `manifest.json` (SHA-256 per item, restore/reconcile/purge history) with a generated `MANIFEST.md`, instead of a hand-written Markdown table.
 - A secret found in history, a new failing check, a tampered quarantine or missing evidence now yields `BLOCKED` / `UNVERIFIED` from `core/cli.mjs verdict` instead of a report written by hand.
+
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- `quick`, `standard` and `strict` profiles, and `finalizzze.config.json` (profile, checks with per-command `cwd`, protected and ignored paths, docs language). `quick` can never certify beyond `NO_REGRESSION`.
+- Monorepo and mixed-stack detection from workspace manifests (`workspaces`, `pnpm-workspace.yaml`, `go.work`, Cargo workspace), with per-component checks.
+- `COMPATIBILITY.md` and the client-loading verification procedure.
+- The `evals/` benchmark: eight deliberately messy fixtures, fixture materialization, scoring of the five indicators (fixed, regressions, useful files removed, gates respected, verdict) and optional token/time usage.
+
+### Changed
+
+- CI runs Node 20/22/24/26 on Ubuntu and macOS, plus shellcheck on the installer.

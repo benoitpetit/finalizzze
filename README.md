@@ -127,6 +127,8 @@ Ask your agent to finalize the project ("finalizzze", "prêt à publier", "clean
 
 Nothing is pushed: the push stays your decision.
 
+A `finalizzze.config.json` at the project root sets the profile (`quick`, `standard`, `strict`), the check commands, protected paths and the docs language; the profile rules are in `skills/finalizzze/references/config.md`.
+
 ## Safety
 
 - Removed files go to `.finalizzze/quarantine/<timestamp>/` with a JSON manifest (SHA-256 per item, restore and purge history); they are purged only on explicit confirmation.
@@ -137,7 +139,7 @@ Nothing is pushed: the push stays your decision.
 
 ## For contributors
 
-The checks and commit rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+The checks and commit rules are in [CONTRIBUTING.md](CONTRIBUTING.md); the clients actually verified to load the skills are tracked in [COMPATIBILITY.md](COMPATIBILITY.md). The evaluation fixtures live in `evals/` (`npm run evals:validate`).
 
 ## License
 

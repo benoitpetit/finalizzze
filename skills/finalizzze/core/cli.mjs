@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// finalizzze core: deterministic checks the finalizzze skills rely on.
+// Zero dependencies; Node.js 20+.
+//
+// Usage: node core/cli.mjs <command> [options]
+// Exit codes: 0 success, 1 findings/failure, 2 usage error.
+import { createIo } from './lib/output.mjs';
+
+const io = createIo();
+
+function notImplemented(name) {
+  io.err(`core: ${name} is not implemented yet`);
+  return 2;
+}
+
+// Each command replaces its stub with `(argv, io) => import(...).then((m) => m.run(argv, io))`.
+const COMMANDS = {
+  'secret-scan': () => notImplemented('secret-scan'),
+  checks: () => notImplemented('checks'),
+  quarantine: () => notImplemented('quarantine'),
+  verdict: () => notImplemented('verdict'),
+  report: () => notImplemented('report'),
+};
+
+function usage() {
+  io.out('finalizzze core');
+  io.out('');
+  io.out('Usage: node core/cli.mjs <command> [options]');
+  io.out('');
+  io.out('Commands:');
+  for (const name of Object.keys(COMMANDS)) io.out(`  ${name}`);
+  io.out('');
+  io.out('Exit codes: 0 success, 1 findings/failure, 2 usage error.');
+}
+
+const argv = process.argv.slice(2);
+const [name, ...rest] = argv;
+if (!name || name === '-h' || name === '--help') {
+  usage();
+  process.exit(0);
+}
+const command = COMMANDS[name];
+if (!command) {
+  io.err(`core: unknown command: ${name}`);
+  io.err('Run with --help to list the commands.');
+  process.exit(2);
+}
+process.exit(command(rest, io) ?? 0);

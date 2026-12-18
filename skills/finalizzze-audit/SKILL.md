@@ -56,6 +56,8 @@ That is the Baseline. It is frozen for the whole run: the final state must eithe
 
 Scan tracked files with the patterns from `references/secrets-patterns.md`; if `gitleaks` or `trufflehog` is installed, run it too. No git (read-only mode): scan the tree with `find` and report `scanned N files (no git)`. Report `file:line` only, with the matched value truncated (first 6 chars + `…`). Never print a full secret, never rewrite anything: the recommendation goes in the plan.
 
+History is part of the check before a public push: scan `git log -p --all` with the same patterns (or `gitleaks detect`), and report commit ranges with truncated values. If neither the tool nor the scan ran, the report says so, and the verdict cannot be READY for a public push.
+
 ## Degrade gracefully
 
 A missing tool is never fatal: write `skipped: <tool> not installed` in the report and continue with the next check. Same for a check that cannot run on this repo (no tests, no CI): note it as absent, not as failed.

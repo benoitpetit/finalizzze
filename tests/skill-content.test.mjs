@@ -114,3 +114,21 @@ test('report: the four verdicts are defined, with a project without tests never 
   assert.match(doc, /never READY/);
   assert.match(doc, /BLOCKED > UNVERIFIED > NO_REGRESSION > READY/);
 });
+
+test('router: the pre-snapshot secret scan runs before the WIP commit', () => {
+  const s = read('skills/finalizzze/SKILL.md');
+  const scan = s.indexOf('Pre-snapshot secret scan');
+  const wip = s.indexOf('commit the WIP');
+  assert.ok(scan !== -1, 'pre-snapshot scan step missing');
+  assert.ok(wip !== -1, 'WIP commit step missing');
+  assert.ok(scan < wip, 'secrets must be checked before anything is committed');
+});
+
+test('secrets: the history scan is part of the publish verdict', () => {
+  const audit = read('skills/finalizzze-audit/SKILL.md');
+  assert.match(audit, /history/i);
+  assert.match(audit, /READY/);
+  const git = read('skills/finalizzze-git/SKILL.md');
+  assert.match(git, /history/i);
+  assert.match(git, /READY/);
+});

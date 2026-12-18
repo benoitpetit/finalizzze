@@ -27,4 +27,5 @@ Scan tracked files (`git ls-files -z | xargs -0 grep -nE '<pattern>'`), plus unt
 - Never print a full secret value, even in the report.
 - Never rewrite history and never delete a file yourself: recommend (`rotate the key`, `untrack with git rm --cached`, `move to .env`) and let the git phase act.
 - Already in history but removed from HEAD: still report it (file, commit range) - the leak persists in history and rotation is the only real fix.
+- History is part of the check before a public push: `git log -p --all` filtered with these patterns, or `gitleaks detect`. A run that did not scan history cannot end with the READY verdict for a public push.
 - Known false positives to skip: lockfile hashes, base64 test fixtures clearly labeled, docs placeholders like `sk-xxxx`.

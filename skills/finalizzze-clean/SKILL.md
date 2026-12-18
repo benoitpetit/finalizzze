@@ -10,6 +10,7 @@ Put the project tree back in order: parasite files out, structure sane, names co
 ## Quarantine protocol
 
 - Run directory: `.finalizzze/quarantine/<timestamp>/` (timestamp = `YYYY-MM-DDTHH-MM-SS`, one per run).
+- A directory is quarantined as one entry only when every file in it shares the disposition; otherwise file by file.
 - Every removed item keeps its original path under that run directory: `.finalizzze/quarantine/<timestamp>/<original-path>` (create parent directories as needed).
 - `MANIFEST.md` lives at the root of the timestamp directory (`.finalizzze/quarantine/<timestamp>/MANIFEST.md`). It lists, as a table: original path, reason, phase, disposition (`kept` / `purged` / `restored`). Append one entry for every move.
 - `.finalizzze/` is gitignored. If it is not, add the rule to `.gitignore` in the same commit.

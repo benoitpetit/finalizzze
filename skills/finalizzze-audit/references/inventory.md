@@ -16,6 +16,7 @@ Walk every line in order and record each one as `found: ...`, `clean`, or `skipp
 
 - Look for `workspaces` in `package.json`, `pnpm-workspace.yaml`, `go.work`, `[workspace]` in `Cargo.toml`, and package lists in `pyproject.toml`.
 - Found: list every component with its path and stack. Each component keeps its own checks, docs and Baseline - never average them.
+- Checks run per component, from the component's own directory (a `go.work` or workspace root is not a module).
 
 ## Git
 

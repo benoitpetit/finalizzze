@@ -15,3 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 ### Changed
 
 - The installer installs into every detected agent skills directory (OpenCode, Claude Code, Codex) by default; `--dest` and `--agents` select explicitly. It refuses to replace a real skill directory without `--force` and leaves every destination untouched when one target conflicts.
+
+### Removed
+
+- Internal design specs/plans and the branding banner/section; the README now targets end users.

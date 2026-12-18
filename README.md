@@ -1,7 +1,5 @@
 # finalizzze
 
-![finalizzze — From vibe to release. A repository refinery for AI coding agents.](assets/brand/readme-banner.webp)
-
 A suite of skills for AI coding agents that finalizes a repository before its first public push or a production cut: it cleans the structure, the code and the docs, rewrites the README for end users, sets up the essential files and leaves a verified report behind.
 
 It exists for the end of a vibe-coding session: the project works, but files are everywhere, the README is a design journal, the license is missing and half the docs are agent notes. finalizzze puts it back in order interactively - it proposes, you confirm at the gates that matter.
@@ -44,6 +42,10 @@ The installer verifies every target after writing and exits `0` on success or wh
 
 Prefer not to run the script? Copy each `skills/<name>/` directory into your agent's skills directory, keeping `SKILL.md` at the top level of each folder.
 
+## Quick start
+
+Install the skills, open your project, and ask your agent to finalize it ("finalizzze", "prêt à publier", "clean the repo before pushing"). The router runs the audit, proposes a plan, and stops at the gates that matter. Nothing is pushed.
+
 ## The skills
 
 | Skill | What it does |
@@ -83,14 +85,6 @@ Nothing is pushed: the push stays your decision.
 npm test        # validator + installer tests (node --test)
 npm run validate   # structural check of skills/
 ```
-
-Design and implementation notes: `docs/`.
-
-## Brand identity
-
-The repo-refinery identity uses charcoal (`#0E1117`), warm cream (`#F6E9D2`) and industrial orange (`#FF6A00`), with an isometric industrial illustration and a subtle pixel-dither texture. Its tagline is “From vibe to release.” The wordmark's three z glyphs use orange-and-charcoal hazard stripes. The compact repo-document icon pairs code brackets with an orange verification check.
-
-The bitmap logo, tagline and refinery illustration are combined in the README banner above.
 
 ## License
 

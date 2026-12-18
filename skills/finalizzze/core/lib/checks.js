@@ -18,6 +18,7 @@ const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 export function extractFailing(output) {
   const names = new Set();
   for (const m of output.matchAll(/^not ok \d+ - (.+)$/gm)) names.add(m[1].trim());
+  for (const m of output.matchAll(/^\s*✖ (.+?) \(\d+(?:\.\d+)?m?s\)$/gm)) names.add(m[1].trim());
   for (const m of output.matchAll(/^FAILED (.+?)(?: - .*)?$/gm)) names.add(m[1].trim());
   for (const m of output.matchAll(/^--- FAIL: (\S+)/gm)) names.add(m[1].trim());
   return [...names];

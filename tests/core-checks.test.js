@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { extractFailing } from '../skills/finalizzze/core/lib/checks.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
@@ -126,6 +127,12 @@ test('checks compare tolerates records without a failing array', () => {
   const r = run('compare', '--baseline', base, '--current', cur, '--json');
   assert.equal(r.status, 0, r.stderr);
   assert.equal(JSON.parse(r.stdout).status, 'no-regression');
+});
+
+test('extractFailing reads the node spec reporter as well as TAP', () => {
+  const spec = '✖ addition (1.3ms)\n\n✖ failing tests:\n\n✖ addition (1.3ms)\n';
+  assert.deepEqual(extractFailing(spec), ['addition']);
+  assert.deepEqual(extractFailing('not ok 1 - boom\n'), ['boom']);
 });
 
 test('monorepo components run in their own cwd, never averaged', () => {

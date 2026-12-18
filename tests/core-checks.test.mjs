@@ -1,0 +1,98 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const CLI = join(ROOT, 'skills/finalizzze/core/cli.mjs');
+const run = (...args) => spawnSync(process.execPath, [CLI, 'checks', ...args], { encoding: 'utf8' });
+const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-checks-'));
+
+const cmd = (o = {}) => ({
+  command: 'npm test', cwd: '.', exitCode: 0, durationMs: 1, outputSha256: 'a', outputTail: '', failing: [], ...o,
+});
+const writeRecord = (commands) => {
+  const p = join(tmp(), 'record.json');
+  writeFileSync(p, JSON.stringify({ schema: 1, commands }));
+  return p;
+};
+
+test('checks run records the exit code, duration and fingerprint of a command', () => {
+  const out = join(tmp(), 'run.json');
+  const r = run('run', '--out', out, '--json', '--', 'node', '-e', 'console.log("not ok 1 - boom"); process.exit(3)');
+  assert.equal(r.status, 0, r.stderr);
+  const rec = JSON.parse(readFileSync(out, 'utf8'));
+  assert.equal(rec.schema, 1);
+  assert.equal(rec.commands.length, 1);
+  const c = rec.commands[0];
+  assert.equal(c.exitCode, 3);
+  assert.match(c.outputSha256, /^[0-9a-f]{64}$/);
+  assert.ok(typeof c.durationMs === 'number' && c.durationMs >= 0);
+  assert.deepEqual(c.failing, ['boom']);
+  assert.equal(c.cwd, '.');
+});
+
+test('checks run --config runs every command in its cwd', () => {
+  const dir = tmp();
+  const cfg = join(dir, 'finalizzze.config.json');
+  writeFileSync(cfg, JSON.stringify({ checks: ['node -e "process.exit(0)"', { command: 'node -e "process.exit(2)"', cwd: dir }] }));
+  const r = run('run', '--config', cfg, '--json');
+  assert.equal(r.status, 0, r.stderr);
+  const rec = JSON.parse(r.stdout);
+  assert.equal(rec.commands.length, 2);
+  assert.equal(rec.commands[0].cwd, '.');
+  assert.equal(rec.commands[1].cwd, dir);
+  assert.equal(rec.commands[1].exitCode, 2);
+});
+
+test('checks compare: a green baseline turning red is a new failure (exit 1)', () => {
+  const baseline = writeRecord([cmd()]);
+  const current = writeRecord([cmd({ exitCode: 1, failing: ['boom'], outputSha256: 'b' })]);
+  const r = run('compare', '--baseline', baseline, '--current', current, '--json');
+  assert.equal(r.status, 1);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.status, 'new-failure');
+  assert.deepEqual(out.newFailures, [{ command: 'npm test', name: 'boom' }]);
+});
+
+test('checks compare: the same pre-existing failures are no regression (exit 0)', () => {
+  const baseline = writeRecord([cmd({ exitCode: 1, failing: ['boom'] })]);
+  const current = writeRecord([cmd({ exitCode: 1, failing: ['boom'], outputSha256: 'b' })]);
+  const r = run('compare', '--baseline', baseline, '--current', current, '--json');
+  assert.equal(r.status, 0);
+  assert.equal(JSON.parse(r.stdout).status, 'no-regression');
+});
+
+test('checks compare: a new failing test on top of pre-existing ones is a new failure', () => {
+  const baseline = writeRecord([cmd({ exitCode: 1, failing: ['boom'] })]);
+  const current = writeRecord([cmd({ exitCode: 1, failing: ['boom', 'bang'] })]);
+  const out = JSON.parse(run('compare', '--baseline', baseline, '--current', current, '--json').stdout);
+  assert.equal(out.status, 'new-failure');
+  assert.deepEqual(out.newFailures, [{ command: 'npm test', name: 'bang' }]);
+});
+
+test('checks compare: a repaired command is fixed and identical runs are same', () => {
+  const red = writeRecord([cmd({ exitCode: 1, failing: ['boom'] })]);
+  const green = writeRecord([cmd()]);
+  assert.equal(JSON.parse(run('compare', '--baseline', red, '--current', green, '--json').stdout).status, 'fixed');
+
+  const same = writeRecord([cmd()]);
+  assert.equal(JSON.parse(run('compare', '--baseline', same, '--current', same, '--json').stdout).status, 'same');
+});
+
+test('checks compare: a changed output without new failing names is only "changed"', () => {
+  const baseline = writeRecord([cmd({ exitCode: 1, failing: ['boom'] })]);
+  const current = writeRecord([cmd({ exitCode: 1, failing: ['boom'], outputSha256: 'different' })]);
+  const out = JSON.parse(run('compare', '--baseline', baseline, '--current', current, '--json').stdout);
+  assert.equal(out.status, 'no-regression');
+  assert.equal(out.changed.length, 1);
+});
+
+test('checks compare: an unreadable record is a usage error', () => {
+  const bad = join(tmp(), 'bad.json');
+  writeFileSync(bad, '{not json');
+  assert.equal(run('compare', '--baseline', bad, '--current', bad, '--json').status, 2);
+});

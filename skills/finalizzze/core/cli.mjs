@@ -16,7 +16,7 @@ function notImplemented(name) {
 // Each command replaces its stub with `(argv, io) => import(...).then((m) => m.run(argv, io))`.
 const COMMANDS = {
   'secret-scan': (argv, io) => import('./lib/secret-scan.mjs').then((m) => m.run(argv, io)),
-  checks: () => notImplemented('checks'),
+  checks: (argv, io) => import('./lib/checks.mjs').then((m) => m.run(argv, io)),
   quarantine: () => notImplemented('quarantine'),
   verdict: () => notImplemented('verdict'),
   report: () => notImplemented('report'),

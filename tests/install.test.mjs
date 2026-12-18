@@ -351,3 +351,17 @@ test('--bundle cannot be combined with install options', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /cannot be combined/);
 });
+
+test('--version matches package.json and the Claude plugin bundle', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  assert.ok(pkg.version, 'package.json must carry the version');
+
+  const r = install(['--version']);
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, new RegExp(pkg.version.replace(/\./g, '\\.')));
+
+  const out = join(mkdtempSync(join(tmpdir(), 'finalizzze-bundle-')), 'out');
+  assert.equal(install(['--bundle', out]).status, 0);
+  const plugin = spawnSync('unzip', ['-p', join(out, 'finalizzze-plugin.zip'), '.claude-plugin/plugin.json'], { encoding: 'utf8' });
+  assert.equal(JSON.parse(plugin.stdout).version, pkg.version);
+});

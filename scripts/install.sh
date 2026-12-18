@@ -19,7 +19,16 @@ set -euo pipefail
 
 : "${HOME:?HOME is not set}"
 
-VERSION="1.1.0"
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
+
+# Single source of truth for the version: package.json.
+VERSION="dev"
+if [ -f "$ROOT/package.json" ]; then
+  VERSION=$(sed -n 's/^[[:space:]]*"version": *"\([^"]*\)".*/\1/p' "$ROOT/package.json" | head -n1)
+  VERSION=${VERSION:-dev}
+fi
+
 PROG="install.sh"
 
 mode=symlink
@@ -371,11 +380,11 @@ bundle_claude() {
   plugin_root=$(mktemp -d "$out/.finalizzze-plugin.XXXXXX") || die "cannot create a temporary plugin directory"
   mkdir -p "$plugin_root/.claude-plugin" "$plugin_root/skills"
   cp -R -- "$SRC"/. "$plugin_root/skills/" || die "cannot copy skills into the plugin bundle"
-  cat > "$plugin_root/.claude-plugin/plugin.json" <<'EOF'
+  cat > "$plugin_root/.claude-plugin/plugin.json" <<EOF
 {
   "name": "finalizzze",
   "displayName": "finalizzze",
-  "version": "1.0.0",
+  "version": "$VERSION",
   "description": "Repository finalization skills for AI coding agents.",
   "author": { "name": "benoitpetit" },
   "license": "MIT",
@@ -486,8 +495,6 @@ fi
 
 # ---- preflight ------------------------------------------------------------
 
-SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
 SRC="$ROOT/skills"
 
 [ -d "$SRC" ] || die "no skills/ directory at: $SRC"

@@ -2,8 +2,9 @@
 // Zero dependencies. High-confidence patterns only (see secret-patterns.mjs):
 // a heuristic hit must never BLOCK a verdict, so heuristics stay a judgment
 // call for the auditing agent.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PATTERNS } from './secret-patterns.mjs';
 import { parseArgs } from './args.mjs';
@@ -121,8 +122,40 @@ export function scanTree(root, { exclude = [] } = {}) {
   return { scanned, skipped, findings };
 }
 
-export function scanHistory(root, { max = 50 } = {}) {
-  if (!isGitRepo(root)) return { error: 'not a git repository' };
+function commandAvailable(cmd) {
+  const r = spawnSync(cmd, ['--version'], { encoding: 'utf8' });
+  return !r.error;
+}
+
+// gitleaks is the specialized tool when installed; its JSON report is
+// normalized into the same finding shape as the builtin scan.
+function scanGitleaks(root, max) {
+  const out = join(tmpdir(), `finalizzze-gitleaks-${process.pid}-${Date.now()}.json`);
+  const r = spawnSync('gitleaks', ['detect', '--no-banner', '-f', 'json', '-r', out], { cwd: root, encoding: 'utf8' });
+  if (r.error) return { error: r.error.message };
+  if (r.status !== 0 && r.status !== 1) return { error: `exit ${r.status}: ${(r.stderr ?? '').trim().slice(0, 200)}` };
+  let raw = [];
+  try {
+    raw = JSON.parse(readFileSync(out, 'utf8'));
+  } catch {
+    // no report written: treat as no findings, the status already said so
+  }
+  try {
+    unlinkSync(out);
+  } catch {
+    // nothing to remove
+  }
+  const findings = raw.slice(0, max).map((f) => ({
+    commit: f.Commit ?? null,
+    file: f.File,
+    line: f.StartLine ?? null,
+    pattern: f.RuleID,
+    preview: truncate(String(f.Secret ?? '')),
+  }));
+  return { findings, truncated: raw.length > max };
+}
+
+function scanGitLog(root, max) {
   const r = spawnSync('git', ['-C', root, 'log', '--all', '-p', '--no-color', '--unified=0'], {
     encoding: 'utf8',
     maxBuffer: HISTORY_MAX_BUFFER,
@@ -169,6 +202,16 @@ export function scanHistory(root, { max = 50 } = {}) {
   return { findings, truncated };
 }
 
+export function scanHistory(root, { max = 50 } = {}) {
+  if (!isGitRepo(root)) return { error: 'not a git repository' };
+  if (commandAvailable('gitleaks')) {
+    const tool = scanGitleaks(root, max);
+    if (!tool.error) return { tool: 'gitleaks', findings: tool.findings, truncated: tool.truncated };
+    return { tool: 'builtin', note: `gitleaks failed (${tool.error}); builtin scan used`, ...scanGitLog(root, max) };
+  }
+  return { tool: 'builtin', ...scanGitLog(root, max) };
+}
+
 export function run(argv, io) {
   let parsed;
   try {
@@ -202,7 +245,9 @@ export function run(argv, io) {
       scanned: tree.scanned,
       skipped: tree.skipped,
       findings: tree.findings,
-      history: history ? { truncated: history.truncated, findings: history.findings } : null,
+      history: history
+        ? { tool: history.tool, truncated: history.truncated, findings: history.findings, ...(history.note ? { note: history.note } : {}) }
+        : null,
     });
   } else {
     for (const f of tree.findings) io.out(`${f.file}:${f.line}  ${f.pattern}${f.preview ? `  ${f.preview}` : ''}`);

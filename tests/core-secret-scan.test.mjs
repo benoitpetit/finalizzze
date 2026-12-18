@@ -101,3 +101,54 @@ test('--history outside a git repository is a usage error', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /not a git repository/);
 });
+
+const fakeTool = (name, body) => {
+  const bin = mkdtempSync(join(tmpdir(), 'finalizzze-bin-'));
+  writeFileSync(join(bin, name), body, { mode: 0o755 });
+  return bin;
+};
+const runWithPath = (bin, ...args) =>
+  spawnSync(process.execPath, [CLI, 'secret-scan', ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+  });
+
+test('history delegates to gitleaks when it is installed', () => {
+  const d = tmp();
+  git(d, 'init', '-q');
+  git(d, 'config', 'user.email', 'test@example.com');
+  git(d, 'config', 'user.name', 'test');
+  writeFileSync(join(d, 'config.js'), 'const k = process.env.K;\n');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-qm', 'init');
+
+  const bin = fakeTool('gitleaks', `#!/usr/bin/env bash
+while [ $# -gt 0 ]; do case "$1" in -r|--report-path) shift; out=$1 ;; esac; shift; done
+printf '%s' '[{"RuleID":"github-token","File":"config.js","StartLine":1,"Secret":"fake-secret-value","Commit":"deadbeef"}]' > "$out"
+exit 1
+`);
+  const r = runWithPath(bin, '--path', d, '--json', '--history');
+  assert.equal(r.status, 1, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.history.tool, 'gitleaks');
+  assert.equal(out.history.findings[0].pattern, 'github-token');
+  assert.equal(out.history.findings[0].preview, 'fake-s…');
+});
+
+test('history falls back to the builtin scan when the tool fails', () => {
+  const d = tmp();
+  git(d, 'init', '-q');
+  git(d, 'config', 'user.email', 'test@example.com');
+  git(d, 'config', 'user.name', 'test');
+  writeFileSync(join(d, 'config.js'), `const k = "${FAKE_GITHUB}";\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-qm', 'init');
+
+  const bin = fakeTool('gitleaks', '#!/usr/bin/env bash\nexit 2\n');
+  const r = runWithPath(bin, '--path', d, '--json', '--history');
+  assert.equal(r.status, 1, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.history.tool, 'builtin');
+  assert.match(out.history.note, /gitleaks failed/);
+  assert.ok(out.history.findings.length >= 1, 'the builtin scan still finds the token');
+});

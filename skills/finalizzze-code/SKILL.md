@@ -72,7 +72,7 @@ A manifest dep with zero import sites is a candidate: check scripts, configs and
 
 ## Checks after every batch
 
-Run tests, build, typecheck and lint as available after each batch and compare with the Baseline: no new failure, the same failing tests at most. A pre-existing failure is not a batch failure; do not repair unrelated Baseline failures the user declined to repair. New failure: fix the batch and rerun. If it cannot be fixed, revert only the files changed by that batch (`git restore -- <paths>`, or `git checkout -- <paths>`), never `git checkout -- .` which would also wipe the report and other uncommitted work; then rerun the checks. A task is not done because the diff looks right: it is done because the command ran and its output shows no new failure.
+Run tests, build, typecheck and lint as available after each batch (shellcheck for shell scripts when installed) and compare with the Baseline: no new failure, the same failing tests at most. A pre-existing failure is not a batch failure; do not repair unrelated Baseline failures the user declined to repair. New failure: fix the batch and rerun. If it cannot be fixed, revert only the files changed by that batch (`git restore -- <paths>`, or `git checkout -- <paths>`), never `git checkout -- .` which would also wipe the report and other uncommitted work; then rerun the checks. A task is not done because the diff looks right: it is done because the command ran and its output shows no new failure.
 
 ## Done
 

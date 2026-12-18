@@ -1,0 +1,156 @@
+// Deterministic verdict from the machine evidence in .finalizzze/.
+// Rules (mirrored in skills/finalizzze-report/references/report-template.md):
+//   BLOCKED > UNVERIFIED > NO_REGRESSION > READY
+//   a project with no runnable checks is never READY
+//   quick can never exceed NO_REGRESSION; strict needs the history scan
+// Missing evidence is never assumed green.
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from './args.mjs';
+import { compareRecords } from './checks.mjs';
+import { hashPath } from './quarantine.mjs';
+
+const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
+const RANK = { BLOCKED: 0, UNVERIFIED: 1, NO_REGRESSION: 2, READY: 3 };
+const BY_RANK = ['BLOCKED', 'UNVERIFIED', 'NO_REGRESSION', 'READY'];
+export const PROFILES = ['quick', 'standard', 'strict'];
+
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function quarantineEvidence(dir) {
+  const qdir = join(dir, 'quarantine');
+  if (!existsSync(qdir)) return { status: 'none', hard: [], reasons: [] };
+  const root = resolve(dir, '..');
+  let runs = 0;
+  let pending = 0;
+  let issues = 0;
+  for (const id of readdirSync(qdir)) {
+    if (!RUN_ID_RE.test(id) || !statSync(join(qdir, id)).isDirectory()) continue;
+    runs++;
+    const m = readJson(join(qdir, id, 'manifest.json'));
+    if (!m) {
+      issues++;
+      continue;
+    }
+    for (const e of m.entries) {
+      if (e.state === 'pending') pending++;
+      if (e.state === 'restored' || e.state === 'purged') continue;
+      const abs = join(root, e.quarantinedPath);
+      if (!existsSync(abs)) {
+        issues++;
+        continue;
+      }
+      try {
+        if (hashPath(abs).sha256 !== e.sha256) issues++;
+      } catch {
+        issues++;
+      }
+    }
+  }
+  if (!runs) return { status: 'none', hard: [], reasons: [] };
+  if (issues) return { status: 'issues', hard: ['BLOCKED'], reasons: [`${issues} quarantine integrity issue(s)`] };
+  if (pending) return { status: 'issues', hard: ['UNVERIFIED'], reasons: [`${pending} pending quarantine entr${pending === 1 ? 'y' : 'ies'}`] };
+  return { status: 'verified', hard: [], reasons: [] };
+}
+
+export function computeVerdict({ dir = '.finalizzze', profile = 'standard' } = {}) {
+  const reasons = [];
+  const statuses = [];
+  const evidence = { checks: 'missing', secretsTree: 'missing', secretsHistory: 'missing', quarantine: 'none' };
+
+  const baseline = readJson(join(dir, 'checks-baseline.json'));
+  const current = readJson(join(dir, 'checks-current.json'));
+  if (!current || !Array.isArray(current.commands)) {
+    statuses.push('UNVERIFIED');
+    reasons.push('no check record (checks-current.json missing)');
+  } else if (current.commands.length === 0) {
+    statuses.push('UNVERIFIED');
+    reasons.push('no runnable checks recorded');
+  } else if (baseline) {
+    const cmp = compareRecords(baseline, current);
+    if (cmp.status === 'new-failure') {
+      evidence.checks = 'new-failure';
+      statuses.push('BLOCKED');
+      reasons.push(`new failing check: ${cmp.newFailures.map((f) => `${f.command} - ${f.name}`).join('; ')}`);
+    } else if (cmp.status === 'no-regression') {
+      evidence.checks = 'no-regression';
+      statuses.push('NO_REGRESSION');
+      reasons.push('pre-existing failures remain (same as the Baseline)');
+    } else {
+      evidence.checks = 'green';
+    }
+  } else if (current.commands.some((c) => c.exitCode !== 0)) {
+    statuses.push('UNVERIFIED');
+    reasons.push('checks are red and there is no Baseline to prove they were already red');
+  } else {
+    evidence.checks = 'green';
+  }
+
+  const secrets = readJson(join(dir, 'secrets.json'));
+  if (!secrets) {
+    statuses.push('UNVERIFIED');
+    reasons.push('no secret scan record (secrets.json missing)');
+  } else {
+    evidence.secretsTree = (secrets.findings ?? []).length ? 'found' : 'clean';
+    if (evidence.secretsTree === 'found') {
+      statuses.push('BLOCKED');
+      reasons.push(`${secrets.findings.length} secret(s) in the working tree`);
+    }
+    if (secrets.history) {
+      evidence.secretsHistory = (secrets.history.findings ?? []).length ? 'found' : 'clean';
+      if (evidence.secretsHistory === 'found') {
+        statuses.push('BLOCKED');
+        reasons.push(`${secrets.history.findings.length} secret(s) in git history`);
+      } else if (secrets.history.truncated) {
+        statuses.push('UNVERIFIED');
+        reasons.push('history scan truncated: not every commit was checked');
+      }
+    } else {
+      evidence.secretsHistory = 'not-scanned';
+      if (profile === 'strict') {
+        statuses.push('UNVERIFIED');
+        reasons.push('history not scanned (required by the strict profile)');
+      }
+    }
+  }
+
+  const q = quarantineEvidence(dir);
+  evidence.quarantine = q.status;
+  statuses.push(...q.hard);
+  reasons.push(...q.reasons);
+
+  let rank = statuses.length ? Math.min(...statuses.map((s) => RANK[s])) : RANK.READY;
+  if (profile === 'quick') rank = Math.min(rank, RANK.NO_REGRESSION);
+
+  return { schema: 1, status: BY_RANK[rank], reasons, evidence };
+}
+
+export function run(argv, io) {
+  let parsed;
+  try {
+    parsed = parseArgs(argv, { boolean: ['json', 'strict'], value: ['from', 'profile'] });
+  } catch (e) {
+    io.err(`verdict: ${e.message}`);
+    return 2;
+  }
+  const profile = parsed.flags.profile ?? 'standard';
+  if (!PROFILES.includes(profile)) {
+    io.err(`verdict: unknown profile: ${profile} (expected ${PROFILES.join(', ')})`);
+    return 2;
+  }
+  const result = computeVerdict({ dir: parsed.flags.from ?? '.finalizzze', profile });
+  if (parsed.flags.json) {
+    io.json(result);
+  } else {
+    io.out(`verdict: ${result.status}`);
+    for (const r of result.reasons) io.out(`  - ${r}`);
+  }
+  if (!parsed.flags.strict) return 0;
+  return result.status === 'READY' ? 0 : result.status === 'BLOCKED' ? 1 : 3;
+}

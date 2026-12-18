@@ -294,8 +294,12 @@ plan_action() {
   if [ -L "$target" ]; then
     if [ "$mode" = symlink ] && [ "$(readlink "$target")" = "$SRC/$1" ]; then
       printf 'ok\n'
-    else
+    elif [ "$force" -eq 1 ]; then
       printf 'replace\n'
+    elif [ "$(readlink "$target")" = "$SRC/$1" ]; then
+      printf 'replace\n'   # our own link, other mode
+    else
+      printf 'conflict\n'  # foreign link: never replaced without --force
     fi
   elif [ -d "$target" ]; then
     if [ "$mode" = copy ] && diff -qr "$SRC/$1" "$target" >/dev/null 2>&1; then
@@ -305,6 +309,8 @@ plan_action() {
     else
       printf 'conflict\n'
     fi
+  elif [ -e "$target" ]; then
+    if [ "$force" -eq 1 ]; then printf 'replace\n'; else printf 'conflict\n'; fi
   else
     if [ "$mode" = copy ]; then printf 'copy\n'; else printf 'link\n'; fi
   fi
@@ -565,7 +571,7 @@ for a in $agents; do
     name=$(basename "$dir")
     action=$(plan_action "$name" "$target_dest")
     if [ "$action" = "conflict" ]; then
-      printf 'conflict: %s exists and is not a symlink (use --force to replace)\n' "$target_dest/$name" >&2
+      printf 'conflict: %s exists and is not an installed skill (use --force to replace)\n' "$target_dest/$name" >&2
       conflicts=$((conflicts + 1))
     fi
   done

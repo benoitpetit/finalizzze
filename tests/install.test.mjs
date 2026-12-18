@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readdirSync, lstatSync, realpathSync, existsSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, lstatSync, realpathSync, existsSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -91,6 +91,33 @@ test('refuses to overwrite a real directory without --force', () => {
   assert.match(r.stderr, /finalizzze/);
   const f = install(['--dest', d, '--force']);
   assert.equal(f.status, 0, f.stderr);
+});
+
+test('a regular file at a skill target is a conflict, with no partial install', () => {
+  const d = dest();
+  writeFileSync(join(d, 'finalizzze-audit'), 'occupied');
+  const r = install(['--dest', d]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /conflict:.*finalizzze-audit/);
+  assert.ok(!existsSync(join(d, 'finalizzze')), 'no skill may be installed before the conflict');
+
+  const f = install(['--dest', d, '--force']);
+  assert.equal(f.status, 0, f.stderr);
+  assert.ok(lstatSync(join(d, 'finalizzze-audit')).isSymbolicLink(), '--force replaces the file');
+});
+
+test('a foreign symlink at a skill target is a conflict without --force', () => {
+  const d = dest();
+  const elsewhere = mkdtempSync(join(tmpdir(), 'finalizzze-elsewhere-'));
+  symlinkSync(elsewhere, join(d, 'finalizzze-git'));
+  const r = install(['--dest', d]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /conflict:.*finalizzze-git/);
+  assert.equal(readlinkSync(join(d, 'finalizzze-git')), elsewhere, 'foreign link untouched');
+
+  const f = install(['--dest', d, '--force']);
+  assert.equal(f.status, 0, f.stderr);
+  assert.equal(readlinkSync(join(d, 'finalizzze-git')), join(ROOT, 'skills/finalizzze-git'));
 });
 
 test('--help lists the installer options', () => {

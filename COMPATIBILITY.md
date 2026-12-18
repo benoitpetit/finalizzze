@@ -8,7 +8,7 @@ Status legend: `not yet` - never checked by hand; `<client version> - YYYY-MM-DD
 |---|---|---|
 | `agents` | not yet | shared `~/.agents/skills`, read by many clients |
 | `hermes` | not yet | CLI, desktop, gateway; per-profile installs |
-| `opencode` | not yet | CLI and desktop |
+| `opencode` | 2.5.1 - 2026-12-18 | CLI and desktop; the seven skills load in an OpenCode session |
 | `pi` | not yet | |
 | `codex` | not yet | CLI, ChatGPT desktop, IDE extension |
 | `claude` | not yet | Claude Code CLI, IDE and desktop |

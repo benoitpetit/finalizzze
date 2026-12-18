@@ -41,9 +41,23 @@ test('rejects a skill without frontmatter', () => {
   assert.equal(r.code, 1);
   assert.match(r.out, /FAIL my-skill: frontmatter/);
 });
-test('accepts an empty skills root', () => {
+test('rejects an empty skills root', () => {
   const r = run(fixture({}));
-  assert.equal(r.code, 0);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /no skill/i);
+});
+
+test('rejects a missing default skills root', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'finalizzze-'));
+  let r;
+  try {
+    execFileSync(process.execPath, [SCRIPT], { cwd, encoding: 'utf8' });
+    r = { status: 0, out: '' };
+  } catch (e) {
+    r = { status: e.status, out: (e.stdout ?? '') + (e.stderr ?? '') };
+  }
+  assert.equal(r.status, 1, 'the validator must not exit 0 outside a skills tree');
+  assert.match(r.out, /no skill|does not exist/i);
 });
 
 test('rejects a nonexistent explicit --root', () => {

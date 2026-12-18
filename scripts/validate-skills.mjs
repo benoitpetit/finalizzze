@@ -9,14 +9,16 @@ let root = 'skills';
 let explicitRoot = false;
 const i = args.indexOf('--root');
 if (i !== -1 && args[i + 1]) { root = args[i + 1]; explicitRoot = true; }
-if (explicitRoot && !existsSync(root)) {
-  console.error(`FAIL: --root does not exist: ${root}`);
+if (!existsSync(root)) {
+  console.error(explicitRoot ? `FAIL: --root does not exist: ${root}` : `FAIL: no skills directory here: ${root}`);
   process.exit(1);
 }
 
-const entries = existsSync(root)
-  ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory())
-  : [];
+const entries = readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory());
+if (entries.length === 0) {
+  console.error(`FAIL: no skill directories found in ${root}`);
+  process.exit(1);
+}
 
 let failures = 0;
 

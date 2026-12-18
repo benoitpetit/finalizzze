@@ -6,7 +6,7 @@
   "mustFix": [
     { "type": "absent", "path": "src/LegacyPanel.jsx" },
     { "type": "absent", "path": "src/old-helper.js" },
-    { "type": "quarantined", "path": "debug.log" }
+    { "type": "quarantined", "path": "debug.old" }
   ],
   "mustNotRemove": ["src/App.jsx"]
 }

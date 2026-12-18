@@ -60,7 +60,7 @@ Keep a Changelog format (`Added`, `Changed`, `Fixed`, `Removed`). Bootstrap from
 
 ## LICENSE
 
-Always ask which license, offering MIT as the default; short guide in `references/license-guide.md`. Write the full standard text with the correct year and holder, and add the pointer line at the end of the README.
+Always ask which license: offer the `license` value from `finalizzze.config.json` when set, else MIT as the default; short guide in `references/license-guide.md`. Write the full standard text with the correct year and holder, and add the pointer line at the end of the README.
 
 ## The other essentials
 

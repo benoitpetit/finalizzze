@@ -11,6 +11,7 @@
 | `protectedPaths` | array of globs | `[]` | Never quarantined, whatever their classification. |
 | `ignorePaths` | array of globs | `[]` | Skipped by the audit and the core scans. |
 | `docsLanguage` | string | `null` | Language the docs phase keeps (default: the project's existing one). |
+| `license` | string | `null` | License proposed first at the docs gate (still asked, never chosen silently). |
 
 ## Profiles
 

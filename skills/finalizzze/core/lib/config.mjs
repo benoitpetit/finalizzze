@@ -12,6 +12,7 @@ export const DEFAULT_CONFIG = {
   protectedPaths: [],
   ignorePaths: [],
   docsLanguage: null,
+  license: null,
 };
 
 export function readConfigFile(path) {
@@ -55,6 +56,9 @@ export function validateConfig(cfg) {
   }
   if (cfg.docsLanguage !== undefined && typeof cfg.docsLanguage !== 'string') {
     errors.push('docsLanguage must be a string');
+  }
+  if (cfg.license !== undefined && typeof cfg.license !== 'string') {
+    errors.push('license must be a string (an SPDX id or a name)');
   }
   return { errors, warnings };
 }

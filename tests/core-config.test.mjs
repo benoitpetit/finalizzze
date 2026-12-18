@@ -67,3 +67,23 @@ test('verdict reads the profile from the config when --profile is absent', () =>
   r = cli(d, 'verdict', '--from', '.finalizzze', '--json');
   assert.equal(JSON.parse(r.stdout).status, 'NO_REGRESSION', 'quick caps the verdict');
 });
+
+test('config: license is validated and a CLI flag beats the config profile', () => {
+  const d = tmp();
+  write(d, 'finalizzze.config.json', { profile: 'quick', license: 'MIT' });
+  let r = cli(d, 'config', 'validate');
+  assert.equal(r.status, 0, r.stderr);
+
+  write(d, 'finalizzze.config.json', { license: 42 });
+  r = cli(d, 'config', 'validate', '--json');
+  assert.equal(r.status, 2);
+  assert.match(JSON.parse(r.stdout).errors[0], /license/);
+
+  write(d, 'finalizzze.config.json', { profile: 'quick' });
+  const ev = join(d, '.finalizzze');
+  write(ev, 'checks-current.json', { schema: 1, commands: [cmd()] });
+  write(ev, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
+  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], history: null });
+  r = cli(d, 'verdict', '--from', '.finalizzze', '--profile', 'strict', '--json');
+  assert.equal(JSON.parse(r.stdout).status, 'UNVERIFIED', 'the CLI profile beats the config one');
+});

@@ -132,3 +132,12 @@ test('secrets: the history scan is part of the publish verdict', () => {
   assert.match(git, /history/i);
   assert.match(git, /READY/);
 });
+
+test('docs: MAINTAINER documents are protected from quarantine', () => {
+  const c = read('skills/finalizzze-docs/references/doc-classification.md');
+  assert.match(c, /MAINTAINER/);
+  for (const signal of ['ADR', 'AGENTS.md', 'runbook', 'migration', 'SECURITY']) {
+    assert.match(c, new RegExp(signal, 'i'), `${signal} must be an explicit MAINTAINER signal`);
+  }
+  assert.match(c, /never[^.\n]*quarantin/i);
+});

@@ -28,7 +28,7 @@ Walk every line in order and record each one as `found: ...`, `clean`, or `skipp
 - LICENSE present, which one, consistent with the README pointer?
 - CHANGELOG present, format, up to date?
 - CONTRIBUTING / SECURITY / CODE_OF_CONDUCT present?
-- Every markdown file outside the above: path + one-line classification candidate (user / design / dev notes).
+- Every markdown file outside the above: path + one-line classification candidate (user / maintainer / design / dev notes).
 - Docs referencing files or commands that no longer exist. Found: claim + path checked.
 
 ## Code and dependencies

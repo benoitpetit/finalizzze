@@ -96,3 +96,62 @@ test('verify passes on an intact quarantine and detects a tampered file', () => 
   assert.equal(out.ok, false);
   assert.equal(out.issues[0].problem, 'sha256 mismatch');
 });
+
+test('restore refuses a collision, then --suffix and --force put the file back', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a.txt'), 'original a');
+  const runA = JSON.parse(run(d, 'move', 'a.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  writeFileSync(join(d, 'a.txt'), 'new work');
+  let r = run(d, 'restore', 'a.txt', '--run', runA.runId, '--json');
+  assert.equal(r.status, 1);
+  assert.equal(readFileSync(join(d, 'a.txt'), 'utf8'), 'new work', 'the collision is left untouched');
+
+  r = run(d, 'restore', 'a.txt', '--run', runA.runId, '--suffix', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(join(d, 'a.txt.restored-1'), 'utf8'), 'original a');
+  assert.equal(readFileSync(join(d, 'a.txt'), 'utf8'), 'new work');
+
+  writeFileSync(join(d, 'b.txt'), 'original b');
+  const runB = JSON.parse(run(d, 'move', 'b.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  writeFileSync(join(d, 'b.txt'), 'overwritten');
+  r = run(d, 'restore', 'b.txt', '--run', runB.runId, '--force', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(join(d, 'b.txt'), 'utf8'), 'original b');
+});
+
+test('restore --all restores every kept entry', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a.txt'), 'a');
+  writeFileSync(join(d, 'b.txt'), 'b');
+  run(d, 'move', 'a.txt', 'b.txt', '--reason', 'r', '--phase', 'clean');
+  const r = run(d, 'restore', '--all', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(join(d, 'a.txt'), 'utf8'), 'a');
+  assert.equal(readFileSync(join(d, 'b.txt'), 'utf8'), 'b');
+});
+
+test('reconcile finishes an interrupted move', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a.txt'), 'a');
+  const first = JSON.parse(run(d, 'move', 'a.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  const p = join(d, first.manifestPath);
+  const m = JSON.parse(readFileSync(p, 'utf8'));
+  m.entries[0].state = 'pending'; // as if interrupted after the disk move, before the manifest update
+  writeFileSync(p, JSON.stringify(m));
+
+  const r = run(d, 'reconcile', '--run', first.runId, '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).entries[0].state, 'moved');
+});
+
+test('purge requires --yes and keeps the manifest in the history', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a.txt'), 'a');
+  const first = JSON.parse(run(d, 'move', 'a.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  assert.equal(run(d, 'purge', '--run', first.runId).status, 2);
+
+  const r = run(d, 'purge', '--run', first.runId, '--yes', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!existsSync(join(d, '.finalizzze/quarantine', first.runId)));
+  assert.ok(existsSync(join(d, '.finalizzze/quarantine/purged', `${first.runId}.json`)));
+});

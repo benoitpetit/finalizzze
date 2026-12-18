@@ -95,6 +95,35 @@ function warnIfNotIgnored(io) {
   if (r.status === 1) io.err('warning: .finalizzze/ is not gitignored; add it before committing');
 }
 
+// Resolve entries left pending by an interruption: the file is already in the
+// quarantine (finish the record), or still in place (retry the move), or in
+// both places (leave it pending: a human must decide).
+function reconcileOne(m) {
+  let changed = false;
+  for (const e of m.entries) {
+    if (e.state !== 'pending') continue;
+    const src = join(rootDir(), e.originalPath);
+    const q = join(rootDir(), e.quarantinedPath);
+    if (existsSync(q) && !existsSync(src)) {
+      e.state = 'moved';
+      e.movedAt ??= new Date().toISOString();
+      changed = true;
+    } else if (existsSync(src) && !existsSync(q)) {
+      try {
+        mkdirSync(dirname(q), { recursive: true });
+        renameSync(src, q);
+        e.state = 'moved';
+        e.movedAt = new Date().toISOString();
+        changed = true;
+      } catch {
+        // stays pending, reported by verify
+      }
+    }
+  }
+  if (changed) saveManifest(m);
+  return changed;
+}
+
 function move(paths, flags, io) {
   if (!flags.reason || !flags.phase) {
     io.err('quarantine move: --reason and --phase are required');
@@ -191,8 +220,106 @@ function list(flags, io) {
   return 0;
 }
 
-function verify(flags, io) {
+function restore(paths, flags, io) {
   const ids = flags.run ? [flags.run] : runIds();
+  const restored = [];
+  for (const id of ids) {
+    const m = loadManifest(id);
+    if (!m) continue;
+    reconcileOne(m);
+    for (const e of m.entries) {
+      if (e.state === 'restored' || e.state === 'purged' || e.disposition === 'restored') continue;
+      if (!flags.all && !paths.includes(e.originalPath)) continue;
+      const q = join(rootDir(), e.quarantinedPath);
+      if (!existsSync(q)) {
+        io.err(`quarantine restore: missing from quarantine: ${e.originalPath}`);
+        return 1;
+      }
+      if (hashPath(q).sha256 !== e.sha256) {
+        io.err(`quarantine restore: sha256 mismatch, refusing: ${e.originalPath}`);
+        return 1;
+      }
+      let target = join(rootDir(), e.originalPath);
+      if (existsSync(target)) {
+        if (flags.force) {
+          rmSync(target, { recursive: true, force: true });
+        } else if (flags.suffix) {
+          let n = 1;
+          while (existsSync(`${target}.restored-${n}`)) n++;
+          target = `${target}.restored-${n}`;
+        } else {
+          io.err(`quarantine restore: destination exists (use --force or --suffix): ${e.originalPath}`);
+          return 1;
+        }
+      }
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(q, target, { recursive: true });
+      rmSync(q, { recursive: true, force: true });
+      e.disposition = 'restored';
+      e.state = 'restored';
+      e.restoredAt = new Date().toISOString();
+      e.restoredTo = toPosix(relative(rootDir(), target));
+      saveManifest(m);
+      restored.push(e);
+    }
+  }
+  if (!restored.length) {
+    io.err('quarantine restore: nothing matched');
+    return 1;
+  }
+  if (flags.json) io.json({ schema: 1, restored });
+  else for (const e of restored) io.out(`restored ${e.originalPath}${e.restoredTo !== e.originalPath ? ` -> ${e.restoredTo}` : ''}`);
+  return 0;
+}
+
+function reconcile(flags, io) {
+  const ids = flags.run ? [flags.run] : runIds();
+  const entries = [];
+  for (const id of ids) {
+    const m = loadManifest(id);
+    if (!m) continue;
+    reconcileOne(m);
+    entries.push(...m.entries.map((e) => ({ runId: id, ...e })));
+  }
+  if (flags.json) io.json({ schema: 1, entries });
+  else for (const e of entries) io.out(`${e.state}  ${e.originalPath}`);
+  return 0;
+}
+
+function purge(flags, io) {
+  if (!flags.run) {
+    io.err('quarantine purge: --run is required');
+    return 2;
+  }
+  if (!flags.yes) {
+    io.err('quarantine purge: --yes is required');
+    return 2;
+  }
+  const m = loadManifest(flags.run);
+  if (!m) {
+    io.err(`quarantine purge: unknown run: ${flags.run}`);
+    return 1;
+  }
+  for (const e of m.entries) {
+    if (e.state === 'restored') continue;
+    const q = join(rootDir(), e.quarantinedPath);
+    if (!existsSync(q)) continue;
+    if (hashPath(q).sha256 !== e.sha256) {
+      io.err(`quarantine purge: sha256 mismatch, refusing: ${e.originalPath}`);
+      return 1;
+    }
+  }
+  const histDir = join(rootDir(), QROOT, 'purged');
+  mkdirSync(histDir, { recursive: true });
+  const hist = join(histDir, `${m.runId}.json`);
+  writeFileSync(hist, `${JSON.stringify({ ...m, purgedAt: new Date().toISOString() }, null, 2)}\n`);
+  rmSync(join(rootDir(), QROOT, m.runId), { recursive: true, force: true });
+  if (flags.json) io.json({ schema: 1, runId: m.runId, history: toPosix(relative(rootDir(), hist)) });
+  else io.out(`purged ${m.runId} (manifest kept at ${toPosix(relative(rootDir(), hist))})`);
+  return 0;
+}
+
+function verify(flags, io) {  const ids = flags.run ? [flags.run] : runIds();
   const issues = [];
   let checked = 0;
   for (const id of ids) {
@@ -232,7 +359,10 @@ function verify(flags, io) {
 export function run(argv, io) {
   let parsed;
   try {
-    parsed = parseArgs(argv, { boolean: ['json'], value: ['reason', 'phase', 'run'] });
+    parsed = parseArgs(argv, {
+      boolean: ['json', 'all', 'yes', 'force', 'suffix'],
+      value: ['reason', 'phase', 'run'],
+    });
   } catch (e) {
     io.err(`quarantine: ${e.message}`);
     return 2;
@@ -241,6 +371,9 @@ export function run(argv, io) {
   if (sub === 'move') return move(paths, parsed.flags, io);
   if (sub === 'list') return list(parsed.flags, io);
   if (sub === 'verify') return verify(parsed.flags, io);
-  io.err(`quarantine: unknown subcommand: ${sub ?? '(none)'} (expected move, list or verify)`);
+  if (sub === 'restore') return restore(paths, parsed.flags, io);
+  if (sub === 'reconcile') return reconcile(parsed.flags, io);
+  if (sub === 'purge') return purge(parsed.flags, io);
+  io.err(`quarantine: unknown subcommand: ${sub ?? '(none)'} (expected move, list, verify, restore, reconcile or purge)`);
   return 2;
 }

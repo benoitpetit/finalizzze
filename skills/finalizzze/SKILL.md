@@ -44,6 +44,10 @@ When not to use:
 
 Phases run in order 1 to 6. The default scope is the complete run: all phases and every plan item. Skip or reorder a phase only on the user's explicit request; record each skipped phase and its reason in the report's Skipped section. Read-only mode runs only phase 1 and the read-only parts of phase 6 (no branch, no quarantine, no mutation except the report).
 
+## Profiles
+
+`quick`, `standard` (default) or `strict`, from `finalizzze.config.json` or the user's request (details and config keys in `references/config.md`): `quick` limits the audit to the working tree and the touched areas and can never certify beyond `NO_REGRESSION`; `standard` runs the full A-Z; `strict` keeps every gate, requires the history scan and the release checks. A quick run never claims production readiness.
+
 ## Completeness rules
 
 - **A-Z at the start**: the audit runs every line of `finalizzze-audit/references/inventory.md` against the repository as it is now; no sampling, no "it looks clean". A skipped check is recorded with its reason.

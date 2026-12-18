@@ -9,11 +9,11 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from './args.mjs';
 import { compareRecords } from './checks.mjs';
 import { hashPath } from './quarantine.mjs';
+import { PROFILES, readConfigFile } from './config.mjs';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 const RANK = { BLOCKED: 0, UNVERIFIED: 1, NO_REGRESSION: 2, READY: 3 };
 const BY_RANK = ['BLOCKED', 'UNVERIFIED', 'NO_REGRESSION', 'READY'];
-export const PROFILES = ['quick', 'standard', 'strict'];
 
 function readJson(path) {
   try {
@@ -139,7 +139,8 @@ export function run(argv, io) {
     io.err(`verdict: ${e.message}`);
     return 2;
   }
-  const profile = parsed.flags.profile ?? 'standard';
+  const { config } = readConfigFile(join(process.cwd(), 'finalizzze.config.json'));
+  const profile = parsed.flags.profile ?? config?.profile ?? 'standard';
   if (!PROFILES.includes(profile)) {
     io.err(`verdict: unknown profile: ${profile} (expected ${PROFILES.join(', ')})`);
     return 2;

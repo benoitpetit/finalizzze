@@ -1,0 +1,23 @@
+# Configuration and profiles
+
+`finalizzze.config.json` at the project root, read by the core (`core/cli.mjs config show|validate`) and by the skills. Precedence: CLI flag > config file > default. Unknown keys warn; invalid values are an error (exit 2).
+
+## Schema
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `profile` | `quick` / `standard` / `strict` | `standard` | How far the run goes (table below). |
+| `checks` | array of `"command"` or `{command, cwd?}` | `[]` | Commands used for the Baseline; `cwd` is relative to where the run starts. |
+| `protectedPaths` | array of globs | `[]` | Never quarantined, whatever their classification. |
+| `ignorePaths` | array of globs | `[]` | Skipped by the audit and the core scans. |
+| `docsLanguage` | string | `null` | Language the docs phase keeps (default: the project's existing one). |
+
+## Profiles
+
+| Profile | Audit | Phases | Max verdict |
+|---|---|---|---|
+| quick | git, tree secrets, changed files, docs present | clean/code/docs limited to touched areas | NO_REGRESSION |
+| standard | full A-Z | all | READY |
+| strict | A-Z + history secrets + release checks | all, no skip, every gate | READY |
+
+`quick` can never announce a production certification. `strict` reaches READY only with the history scan and the release checks.

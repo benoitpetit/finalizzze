@@ -20,6 +20,7 @@ const COMMANDS = {
   quarantine: (argv, io) => import('./lib/quarantine.mjs').then((m) => m.run(argv, io)),
   verdict: (argv, io) => import('./lib/verdict.mjs').then((m) => m.run(argv, io)),
   report: (argv, io) => import('./lib/report.mjs').then((m) => m.run(argv, io)),
+  config: (argv, io) => import('./lib/config.mjs').then((m) => m.run(argv, io)),
 };
 
 function usage() {

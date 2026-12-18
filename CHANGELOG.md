@@ -5,9 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-18
+
 ### Fixed
 
 - `checks compare` no longer flags a green command whose output differs only by timings.
+
+### Changed
+
+- `COMPATIBILITY.md` records OpenCode 2.5.1 as verified (the seven skills load in an OpenCode session).
 
 ## [2.1.2] - 2026-12-18
 

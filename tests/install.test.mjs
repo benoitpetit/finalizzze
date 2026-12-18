@@ -390,3 +390,10 @@ test('--bundle is reproducible with SOURCE_DATE_EPOCH', () => {
     assert.equal(sha(join(outs[0], f)), sha(join(outs[1], f)), `${f} differs between two runs`);
   }
 });
+
+test('runs from any working directory', () => {
+  const d = dest();
+  const cwd = mkdtempSync(join(tmpdir(), 'finalizzze-cwd-'));
+  const r = spawnSync('bash', [SCRIPT, '--dest', d], { encoding: 'utf8', cwd });
+  assert.equal(r.status, 0, r.stderr);
+});

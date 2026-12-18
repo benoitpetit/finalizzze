@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-18
+
+### Fixed
+
+- The installer validates the skills with an explicit `--root`, so it works when run from any directory (it failed outside the clone once the validator became strict).
+
 ## [2.1.1] - 2026-12-18
 
 ### Fixed

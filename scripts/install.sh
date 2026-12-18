@@ -529,7 +529,7 @@ done
 
 if command -v node >/dev/null 2>&1; then
   if [ -f "$ROOT/scripts/validate-skills.mjs" ]; then
-    if ! validation=$(node "$ROOT/scripts/validate-skills.mjs" 2>&1); then
+    if ! validation=$(node "$ROOT/scripts/validate-skills.mjs" --root "$ROOT/skills" 2>&1); then
       printf '%s\n' "$validation" >&2
       die "skills failed validation; fix them before installing"
     fi

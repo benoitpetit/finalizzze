@@ -5,20 +5,20 @@ description: Structure and parasite-file cleanup with quarantine for a repo abou
 
 # finalizzze-clean
 
-Put the project tree back in order: parasite files out, structure sane, names consistent. Nothing is lost: everything removed goes to quarantine first.
+Put the project tree back in order: parasite files out, structure sane, names consistent. Nothing is lost: every removed file goes to quarantine first.
 
 ## Quarantine protocol
 
-- Root: `.finalizzze/quarantine/<timestamp>/` (timestamp = `YYYY-MM-DDTHH-MM-SS`, one per run).
-- Every removed item keeps its original path: `<quarantine>/<timestamp>/<original-path>`.
-- A `MANIFEST.md` in the timestamp dir lists, as a table: original path, reason, phase, disposition (`kept` / `purged` / `restored`). Update it for every move.
-- The quarantine root is gitignored. If it is not, add it to `.gitignore` in the same commit.
-- Never delete here. Purge only at the end of the run, on explicit confirmation.
-- A timestamp dir from a previous run is never reused or overwritten: create a new one.
+- Run directory: `.finalizzze/quarantine/<timestamp>/` (timestamp = `YYYY-MM-DDTHH-MM-SS`, one per run).
+- Every removed item keeps its original path under that run directory: `.finalizzze/quarantine/<timestamp>/<original-path>` (create parent directories as needed).
+- `MANIFEST.md` lives at the root of the timestamp directory (`.finalizzze/quarantine/<timestamp>/MANIFEST.md`). It lists, as a table: original path, reason, phase, disposition (`kept` / `purged` / `restored`). Append one entry for every move.
+- `.finalizzze/` is gitignored. If it is not, add the rule to `.gitignore` in the same commit.
+- Never delete here. Purge only at the end of the run, on explicit confirmation from the user.
+- A timestamp directory from a previous run is never reused or overwritten: create a new one.
 
 ## Categories
 
-For each category (details and patterns in `references/file-categories.md`): build the list, quarantine the clear ones, ask about the doubtful ones, commit per batch (`clean: remove build artifacts`, `clean: drop editor junk`...).
+For each category (details and patterns in `references/file-categories.md`): build the list, quarantine the clear ones, ask about the doubtful ones, commit per batch (`clean: remove build artifacts`, `clean: drop editor junk`...). Work from the audit plan: plan items owned by another phase stay there.
 
 - Build artifacts and caches
 - Temp, backup and editor files
@@ -33,11 +33,13 @@ For each category (details and patterns in `references/file-categories.md`): bui
 - Follow the project's existing conventions. A flat project stays flat; never impose `src/` on a project that does not use it.
 - Rename for consistency only when the convention is unambiguous (e.g. `MyFile.ts` next to ten `my-file.ts`); otherwise ask.
 - Move files with `mv --`, never rewrite their content in this phase.
+- Direct moves inside the repo are listed in the report's Clean section and committed; they are not quarantine entries.
 - One batch = one commit. Re-run the project checks after each batch.
 
 ## Never touched
 
 - `.git/`
+- `.finalizzze/` (the quarantine is managed only through this protocol)
 - Vendored trees: `node_modules`, `vendor`, `.venv`, `dist`, `build`, `target` (their content is regenerated, not cleaned by hand)
 - Anything already gitignored (ignore rules handle it; untracking belongs to the git phase)
 - User data dirs (uploads, databases, fixtures) unless the user says so
@@ -53,8 +55,8 @@ A file whose role is unclear goes to the "to decide" list of the report with a o
 
 ## Checks after every batch
 
-Run the project's checks (test/build/typecheck as available) after each batch and compare with the Baseline: no new failure, the same failing tests at most. A pre-existing failure is not a batch failure - never repair unrelated Baseline failures the user declined to repair. New failure: fix the batch or revert it before moving on. No Baseline recorded: any red counts as new.
+Run the project's checks (test/build/typecheck as available) after each batch and compare with the Baseline: no new failure, the same failing tests at most. A pre-existing failure is not a batch failure - never repair unrelated Baseline failures the user declined to repair. New failure: fix the batch or revert only that batch's files before moving on. No Baseline recorded: any red counts as new.
 
 ## Done
 
-The tree is clean, each batch is committed, the manifest lists everything quarantined, and the "to decide" list is in the report for the report phase.
+The tree is clean, each batch is committed, the manifest lists everything quarantined, every plan item is done or listed in the report's Remaining / "to decide" list, checks show no new failure vs the Baseline, and the report section is updated.

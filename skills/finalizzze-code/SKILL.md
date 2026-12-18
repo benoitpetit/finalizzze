@@ -5,14 +5,14 @@ description: Code hygiene and proven bug fixes for a repo about to be finalized.
 
 # finalizzze-code
 
-Clean the code itself: what is dead, what lies in comments, what is duplicated, and what is actually broken. Every change leaves the repo greener than you found it.
+Clean the code itself: what is dead, what lies in comments, what is duplicated, and what is actually broken. Every change leaves the repo greener than you found it, with a test proving every behavior fix.
 
 ## Order of work
 
 1. Dead code
 2. Unused dependencies
 3. Duplicated utilities
-4. Comment noise
+4. Comment noise (design notes, plans, debug leftovers)
 5. Naming and consistency
 6. Bug fixes (last, each one isolated)
 
@@ -28,11 +28,26 @@ With git, a removal is a commit: it is recoverable. Quarantine is for whole file
 
 ## Whole-file quarantine
 
-Whole files removed by this phase follow the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<original-path>`, one entry appended to `MANIFEST.md` per move (path, reason, phase, disposition). Quote every path.
+Whole files removed by this phase follow the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<original-path>`, one entry appended to `MANIFEST.md` per move (path, reason, phase, disposition). Quote every path. Use the run's existing timestamp directory when one exists.
 
 ## Comment noise
 
-Remove comments that restate the code, stale comments that describe a previous version, commented-out code blocks, and AI-generated filler (`// This function does X` above a function named `doX`). Keep: why-comments, non-obvious invariants, TODOs that are real (or convert them to the report's remaining items).
+Remove:
+
+- comments that restate the code, stale comments that describe a previous version, and AI-generated filler (`// This function does X` above a function named `doX`);
+- commented-out code blocks;
+- design notes, plan/spec references, decision logs, or mentions of documents that no longer exist (`see docs/spec...`, `from the plan...`);
+- debug leftovers: `console.log`, `print`, `dbg!`, `debugger`, `var_dump`, temporary trace output and similar statements added for debugging (keep real logging and user-facing output).
+
+Keep: why-comments, non-obvious invariants, TODOs that are real (or convert them to the report's remaining items). A comment must explain intent or a constraint, not a design history.
+
+## Duplicated utilities
+
+Merge only when behavior is provably identical and the existing tests cover both call sites; otherwise leave the pair and add an item to "to decide" with the differences. The merge is its own commit (`refactor: share <helper>`).
+
+## Naming and consistency
+
+Rename only when the project convention is unambiguous; otherwise leave it and note it in "to decide". Never expand scope into a rewrite.
 
 ## Bug fix protocol
 
@@ -57,8 +72,8 @@ A manifest dep with zero import sites is a candidate: check scripts, configs and
 
 ## Checks after every batch
 
-Run tests, build, typecheck and lint as available after each batch and compare with the Baseline: no new failure, the same failing tests at most. A pre-existing failure is not a batch failure; do not repair unrelated Baseline failures the user declined to repair. New failure: fix or revert the batch (`git checkout -- .`) before moving on. A task is not done because the diff looks right: it is done because the command ran and its output shows no new failure.
+Run tests, build, typecheck and lint as available after each batch and compare with the Baseline: no new failure, the same failing tests at most. A pre-existing failure is not a batch failure; do not repair unrelated Baseline failures the user declined to repair. New failure: fix the batch and rerun. If it cannot be fixed, revert only the files changed by that batch (`git restore -- <paths>`, or `git checkout -- <paths>`), never `git checkout -- .` which would also wipe the report and other uncommitted work; then rerun the checks. A task is not done because the diff looks right: it is done because the command ran and its output shows no new failure.
 
 ## Done
 
-Each category clean or listed as remaining, every fix committed separately with its test, checks showing no new failure vs the Baseline, the report section updated.
+Each category clean or listed in the report's remaining / "to decide" items, every fix committed separately with its test, design/debug comments and dead code removed or explicitly listed, checks showing no new failure vs the Baseline, the report section updated.

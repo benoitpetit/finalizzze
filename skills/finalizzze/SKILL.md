@@ -5,7 +5,7 @@ description: Use when the user wants to finalize, clean or align a repo before a
 
 # finalizzze
 
-Run a repo through the finalizzze suite: clean, align, document and verify it before it goes public. You are the router: you own the setup, the phase order, the gates and the report ledger. The sub-skills do the work.
+Run a repository through the complete finalizzze flow, from the first full audit to the final A-Z re-audit, without skipping a phase or silently dropping a finding. You are the router: you own setup, phase order, gates, the report ledger and the completeness check. The sub-skills do the work.
 
 ## When to use
 
@@ -21,33 +21,44 @@ When not to use:
 ## Setup (always first)
 
 1. Check git: `git rev-parse --is-inside-work-tree`.
-   - Not a repo: propose `git init` plus a baseline commit. If the user declines, switch to read-only mode: run only the finalizzze-audit phase (read-only), write the report, mutate nothing. In read-only mode: no working branch, no WIP commit, no quarantine; the report stays at the repo root and git checks are marked `n/a (no git)`.
-2. Create the working branch `finalizzze/<YYYY-MM-DD>` first (git allows it from a dirty tree); reuse it if it already exists.
+   - Not a repo: propose `git init` plus a baseline commit. If the user declines, switch to read-only mode: run phase 1 (audit) and the read-only parts of phase 6 (report), write `FINALIZZZE-REPORT.md` at the repo root, and mutate nothing else. No working branch, no WIP commit, no quarantine; mark git checks `n/a (no git)`.
+2. Full mode only: Create the working branch `finalizzze/<YYYY-MM-DD>` before any WIP commit (git allows it from a dirty tree); reuse it if it already exists.
 3. Dirty tree: commit the WIP on that working branch, never a silent stash.
-4. Previous run: if `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it and append to it. Never overwrite the report or an old quarantine.
-5. Start the ledger (see below) with the initial state.
+4. Previous run: if `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it first; append to the report, never overwrite it or an old quarantine; previous remaining items are audited first.
+5. Start the ledger: create `FINALIZZZE-REPORT.md` at the repo root from the report template with the initial state (mode, branch, base commit, date, stack placeholder). In git full mode, commit it (`chore: start finalizzze report`).
+6. Tell the user in one short message: mode, branch, report path, and that all phases run in order. Then load `finalizzze-audit` and start phase 1.
 
 ## Phases
 
 | # | Phase | Sub-skill | Purpose | Gate |
 |---|-------|-----------|---------|------|
-| 1 | Audit | finalizzze-audit | Read-only inventory, red baseline, prioritized plan | Show the plan; confirm scope; decide on pre-existing failures (default: do not make it worse) |
+| 1 | Audit | finalizzze-audit | Full A-Z inventory, red Baseline, prioritized plan | Show the plan; confirm scope; decide on pre-existing failures (default: no regression) |
 | 2 | Clean | finalizzze-clean | Parasite files, structure, naming, quarantine | Only for ambiguous files |
-| 3 | Code | finalizzze-code | Dead code, deps, comments, bug fixes with tests | On an ambiguous fix |
-| 4 | Docs | finalizzze-docs | Doc triage, README, CHANGELOG, LICENSE, SECURITY... | README draft + license choice |
-| 5 | Git | finalizzze-git | Ignore rules, untracking, commit organization | Before untracking anything |
-| 6 | Report | finalizzze-report | Final verification, summary, quarantine disposition | Purge / restore / keep the quarantine |
+| 3 | Code | finalizzze-code | Dead code, deps, design/debug comments, bug fixes with tests | On an ambiguous fix |
+| 4 | Docs | finalizzze-docs | Doc triage, README checked against source, CHANGELOG, LICENSE, SECURITY... | README draft + license choice |
+| 5 | Git | finalizzze-git | Ignore rules, untracking, attributes, commit organization | Before untracking anything |
+| 6 | Report | finalizzze-report | Final A-Z re-audit, report, quarantine disposition | Purge / restore / keep the quarantine |
 
-Phases can be skipped or reordered on request ("juste le README ce soir"). Read-only mode runs only phase 1 and 6 (their read-only parts).
+Phases run in order 1 to 6. The default scope is the complete run: all phases and every plan item. Skip or reorder a phase only on the user's explicit request; record each skipped phase and its reason in the report's Skipped section. Read-only mode runs only phase 1 and the read-only parts of phase 6 (no branch, no quarantine, no mutation except the report).
+
+## Completeness rules
+
+- **A-Z at the start**: the audit runs every line of `finalizzze-audit/references/inventory.md` against the repository as it is now; no sampling, no "it looks clean". A skipped check is recorded with its reason.
+- **No silent drop**: every audit plan item ends either done with its commit, or in the report's Remaining list with the reason. If the user cuts scope at the gate, the cut items move to Remaining; they do not disappear.
+- **One phase at a time**: re-read the report ledger before entering a phase, load the phase's sub-skill and pass the scope, mode and repo state. When it returns, verify its Done list, its commits and its report section; do not move to the next phase while an owned item is neither done nor listed in Remaining.
+- **Progress**: after each phase, append its report section, send one short line to the user (done, commits, next phase), and continue unless a gate stops you. Never ask "should I continue?".
+- **A-Z at the end**: the report phase re-runs the complete inventory and the Baseline on the final tree and sends every failure back to its phase owner. The run is not done until that final A-Z re-audit is clean, or the remaining failure is the unchanged Baseline.
+- **Nothing hidden**: the final report lists what was done, what was skipped, what remains, and every quarantine item.
 
 ## Gates protocol
 
-A gate is a short message plus one specific question. Show: what was found (2-3 lines), what you propose, what it costs or risks. Then ask the exact question and wait.
+A gate is a short message plus one specific question, written in the user's language. Show: what was found (2-3 lines), what you propose, what it costs or risks. Then ask the exact question and wait.
 
-- Audit gate: plan summary, then "on prend tout, ou tu veux couper des items ?" plus the red-state decision: repair pre-existing failures or only guarantee no regression (default: no regression).
+- Audit gate: plan summary (counts and top items), then ask whether to keep the whole plan or cut items, plus the Baseline decision: repair pre-existing failures or only guarantee no regression (default: no regression).
 - Fix gate: the ambiguous behavior, the options with their consequences, your recommendation.
 - Docs gate: the README draft and the license question (always ask which license, offer MIT as default).
-- Quarantine gate: the manifest summary, then purge / restore / keep.
+- Quarantine gate: the manifest summary, then purge / restore / keep. If there is no quarantine, say so and skip the gate.
+- Report gate: keep / move to docs / delete the finalizzze report.
 
 Never ask "should I continue?" between phases: the plan was validated. Only the gates stop you.
 
@@ -55,20 +66,20 @@ Never ask "should I continue?" between phases: the plan was validated. Only the 
 
 Invoke a sub-skill through the harness skill mechanism (the same one that loaded this skill), one phase at a time, with:
 
-- the **scope**: the plan items owned by that phase;
+- the **scope**: all plan items owned by that phase, including items added at a gate;
 - the **mode**: read-only or mutating;
-- the **repo state**: branch, report path, quarantine path.
+- the **repo state**: branch, report path, quarantine directory, Baseline.
 
-Expect back: the updated report section and the next step (gate, next phase, or a stop). If a sub-skill is unavailable, say so and fall back to doing that phase's checklist yourself, or skip it with the user's agreement.
+Expect back: the updated report section, the commits, and the next step (gate, next phase, or a stop). If a sub-skill is unavailable, say so and follow its checklist yourself; skip it only with the user's agreement, recorded in Skipped.
 
 ## Ledger
 
 `FINALIZZZE-REPORT.md` at the repo root, on the working branch:
 
-- created at setup with the initial state;
+- created at setup with the initial state and committed in git full mode;
 - updated by each phase (append, never regenerate);
 - finalized by the finalizzze-report phase;
-- its disposition (keep / move to docs / delete) is asked at the end.
+- its disposition (keep / move to docs / delete) is asked at the end; apply it and commit the result so the branch ends clean. In read-only mode or without git, the report stays at the repo root.
 
 ## Reuse when present
 
@@ -76,15 +87,24 @@ Delegate instead of reimplementing when these skills are installed: `humanizer` 
 
 ## Done definition
 
-The run is done when: every phase is done or explicitly skipped, the report is finalized, the quarantine disposition is decided, and `git status` on the working branch is clean (or the remaining changes are listed in the report).
+The run is done when:
+
+- every phase 1-6 is done, or explicitly skipped by the user and recorded in Skipped;
+- every plan item is done, or listed in Remaining with its reason;
+- the final A-Z re-audit is clean (or Baseline-equal) and recorded;
+- the report is finalized, the quarantine disposition is decided, and the report disposition is decided;
+- `git status` on the working branch is clean (or the remaining changes are listed in the report; read-only/no-git: `n/a`).
 
 ## Red flags
 
 | Thought | Reality |
 |---------|---------|
 | "The repo is small, skip the audit" | The audit is what makes the plan; without it you clean blind. |
+| "I'll sample the repo, the rest is obviously fine" | A-Z means every inventory line gets an answer; skipped checks need a reason. |
 | "I'll delete instead of quarantine, it's obviously junk" | Quarantine costs nothing and keeps the run reversible. Delete only at the final gate. |
-| "The README is fine, just a typo" | Check it against the source: claims, commands, flags. Design notes in the README are the norm, not the exception. |
+| "I'll quietly drop this plan item" | Every item ends done or in Remaining; a silent drop is a failed run. |
+| "The README is fine, just a typo" | Check it against the source: claims, commands, flags, paths. Design notes in the README are the norm, not the exception. |
 | "I'll fix this bug quickly without a test" | A fix without a failing test is a guess with a commit. |
 | "I'll push to show the result" | Never push. The push is the user's decision. |
 | "The phase is long, I'll skip the gate" | Gates exist for irreversible or identity decisions only; the rest you decide. If it is a gate, stop. |
+| "The phases are done, the report is just a summary" | The report phase re-runs the full A-Z audit and sends failures back; the run is not done before that. |

@@ -5,11 +5,15 @@ description: Read-only inventory, red baseline and prioritized plan for a repo a
 
 # finalizzze-audit
 
-Read the repo and describe it honestly: what is there, what is wrong, what is red. You produce the map the rest of the run works from.
+Read the repo from A to Z and describe it honestly: what is there, what is wrong, what is red. You produce the map the rest of the run works from. No sampling: every check in `references/inventory.md` gets an answer.
 
 ## Read-only guarantee
 
 No mutation: no edit, no move, no delete, no commit, no quarantine, no install, no dependency change. The only thing you write is the audit section of the finalizzze report. If you find yourself wanting to fix something, write it in the plan instead.
+
+## Full A-Z pass
+
+Walk `references/inventory.md` from top to bottom on the repository as it is now, even when a check looks irrelevant. Record each check as `found: <list>`, `clean`, or `skipped: <reason>` (missing tool, no git, no tests). Do not sample, do not infer from a previous run or from memory: the tree may have changed since the last report. Re-read the actual files and rerun the actual commands.
 
 ## Stack detection
 
@@ -31,12 +35,12 @@ Walk the areas below (the full per-area checklist lives in `references/inventory
 
 - **Structure**: top-level layout, parasite files, empty dirs, committed artifacts, suspicious names, huge files.
 - **Git state**: repo present, branch, dirty, untracked, tracked-but-ignored, ignored-but-present, merge markers.
-- **Docs**: README/LICENSE/CHANGELOG/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT present or not; every scattered markdown file as a classification candidate (user doc / design / dev notes).
-- **Code and deps**: dead-file candidates, unused dependency signals, TODO/FIXME counts, commented-out code, committed generated files, env files.
+- **Docs**: README/LICENSE/CHANGELOG/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT present or not; every scattered markdown file as a classification candidate (user doc / design / dev notes); README claims checked against source.
+- **Code and deps**: dead-file candidates, unused dependency signals, TODO/FIXME counts, design/debug comments, commented-out code, committed generated files, env files.
 - **Tests and CI**: test files, runner config, CI workflows.
 - **Build health** (next section).
 
-Skip vendored trees everywhere: `node_modules`, `.venv`, `vendor`, `dist`, `build`, `target`, `.git`. Never walk them, never sample them.
+Skip vendored trees everywhere: `node_modules`, `.venv`, `vendor`, `dist`, `build`, `target`, `.git`. Never walk them, never sample them; record them as skipped.
 
 ## Baseline: the red state
 
@@ -58,13 +62,13 @@ A missing tool is never fatal: write `skipped: <tool> not installed` in the repo
 
 ## Previous run
 
-If `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it first: append to the existing report, keep the old Baseline if it is still valid, and never overwrite an old quarantine. A previous run's remaining items are audited first.
+If `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it first: append to the existing report, keep the old Baseline if it is still valid, and never overwrite an old quarantine. A previous run's remaining items are audited first, then the full A-Z pass still runs.
 
 ## Output
 
 Two things, in this order:
 
-1. **Audit section** for `FINALIZZZE-REPORT.md`: stack(s), git state, Baseline, secrets found, and a 5-10 line summary of the state.
-2. **Prioritized plan**, P0 (must fix before public push: secrets, red tests, broken build, tracked junk), P1 (should fix: docs pollution, dead code, missing license/changelog), P2 (nice to have: naming, structure). Each item: `what - why - phase owner (clean/code/docs/git) - reversible? yes/no`.
+1. **Audit section** for `FINALIZZZE-REPORT.md`: stack(s), git state, Baseline, every inventory area with its findings or `clean`, skipped checks with reasons, secrets found, and a 5-10 line summary of the state.
+2. **Prioritized plan**, P0 (must fix before public push: secrets, red tests, broken build, tracked junk, design/plan docs), P1 (should fix: docs pollution, dead code, missing license/changelog), P2 (nice to have: naming, structure). Each item: `what - why - phase owner (clean/code/docs/git) - reversible? yes/no`. Every finding gets an owner; no item is left unowned.
 
-Then stop at the gate: present the plan, ask the user to confirm the scope and to decide on the pre-existing failures (repair them or only guarantee no regression, default: no regression).
+Then stop at the gate: present the plan, ask the user to confirm the scope and to decide on the pre-existing failures (repair them or only guarantee no regression, default: no regression). Cut items stay in the report's Remaining list, not in a drawer.

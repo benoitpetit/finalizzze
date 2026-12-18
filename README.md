@@ -8,9 +8,10 @@ It exists for the end of a vibe-coding session: the project works, but files are
 
 ## Requirements
 
-- An agent harness that supports skills (OpenCode, Claude Code, Codex, ...).
+- An AI client that loads Agent Skills (see the client table below).
 - bash 3.2+ (the installer; macOS's default bash is fine).
 - Node.js 20+ optional: the installer runs the skill validator before installing when Node is available, and the repository's tests/validator need it.
+- `zip` (or `python3`) only for `--bundle` (Claude Desktop / claude.ai uploads).
 
 ## Install
 
@@ -20,29 +21,79 @@ cd finalizzze
 bash scripts/install.sh
 ```
 
-The installer validates the suite when Node is available, detects the agent skills directories it finds, and installs all seven skills there:
+The installer validates the suite when Node is available, detects the AI clients installed on the machine, and installs all seven skills into each one. Supported clients:
 
-| Agent | Default skills directory |
-|---|---|
-| OpenCode | `~/.config/opencode/skills` |
-| Claude Code | `~/.claude/skills` |
-| Codex | `~/.codex/skills` |
+| Client (`--agents`) | Covers | Skills directory |
+|---|---|---|
+| `hermes` | Hermes Agent (CLI, desktop, gateway) | `$HERMES_HOME/skills` (default `~/.hermes/skills`) |
+| `opencode` | OpenCode CLI and OpenCode desktop | `~/.config/opencode/skills` |
+| `pi` | Pi | `$PI_CODING_AGENT_DIR/skills` (default `~/.pi/agent/skills`) |
+| `codex` | Codex CLI, Codex in ChatGPT desktop, Codex IDE extension | `$CODEX_HOME/skills` (default `~/.codex/skills`) |
+| `claude` | Claude Code CLI, IDE and desktop app | `~/.claude/skills` |
+| `cursor` | Cursor | `~/.cursor/skills` |
+| `copilot` | GitHub Copilot CLI, app and VS Code | `~/.copilot/skills` |
+| `gemini` | Gemini CLI | `~/.gemini/skills` |
+| `goose` | Goose | `~/.config/agents/skills` |
+| `amp` | Amp | `~/.config/agents/skills` |
+| `roo` | Roo Code | `~/.roo/skills` |
+| `kiro` | Kiro | `~/.kiro/skills` |
+| `factory` | Factory Droid | `~/.factory/skills` |
+| `junie` | Junie | `~/.junie/skills` |
+| `letta` | Letta Code | `~/.letta/skills` |
+| `mistral` | Mistral Vibe (CLI and desktop) | `~/.vibe/skills` |
+| `tabnine` | Tabnine CLI | `~/.tabnine/agent/skills` |
+| `openhands` | OpenHands | `~/.agents/skills` |
+| `openclaw` | OpenClaw | `~/.openclaw/skills` |
+| `agents` | Shared Agent Skills location read by many clients | `~/.agents/skills` |
 
-If none of those directories exists, it defaults to OpenCode and creates it. Use `--dest DIR` to target one specific skills directory (for a custom agent configuration), or `--agents LIST` to choose which agents to touch: `opencode`, `claude`, `codex` (comma-separated), or `all`/`auto` alone (`auto` is the default). Skills are symlinked by default, so updates to the clone are picked up immediately; use `--copy` for a stable snapshot that stays as it is when the clone changes.
+Aliases: `opencode-desktop` (`opencode`), `codex-desktop` and `chatgpt` (`codex`), `claude-code` (`claude`), `hermes-desktop` (`hermes`), `vscode` (`copilot`), `vibe` (`mistral`), `universal` (`agents`). Run `bash scripts/install.sh --list` to see every path and whether the client is detected on this machine.
+
+If no client is detected, the installer uses the shared `~/.agents/skills` directory. `--all` installs into every supported client and creates the missing directories; `--agents LIST` selects specific clients; `--dest DIR` targets one custom skills directory. Skills are symlinked by default, so updates to the clone are picked up immediately; use `--copy` for a stable snapshot that stays as it is when the clone changes.
 
 Options:
 
 | Option | What it does |
 |---|---|
-| `--dest DIR` | Install into `DIR` instead of auto-detecting agents. |
-| `--agents LIST` | Comma-separated `opencode`, `claude`, `codex`; use `all` or `auto` alone. Default: `auto`. |
+| `--dest DIR` | Install into `DIR` only; skip client auto-detection. |
+| `--agents LIST` | Comma-separated client names from the table, or `auto` / `all` alone. Default: `auto`. |
+| `--all` | Install into every supported client. |
 | `--copy` | Copy real directories instead of symlinking. |
 | `--force` | Replace an existing non-symlink skill directory (its contents are removed). Without it, the installer stops before changing anything if a target is occupied. |
 | `--dry-run` | Print the plan and exit without changing anything. |
+| `--list` | Print supported clients, their paths and detection status. |
+| `--bundle DIR` | Build Claude Desktop / claude.ai upload ZIPs in `DIR`. |
+| `-h`, `--help` | Show help and exit. |
+| `-V`, `--version` | Show the version and exit. |
 
 The installer verifies every target after writing and exits `0` on success or when everything is already up to date, `1` on an install/preflight error, and `2` on a usage error. If an agent does not show the skills, restart its session (skills are read at startup).
 
-Prefer not to run the script? Copy each `skills/<name>/` directory into your agent's skills directory, keeping `SKILL.md` at the top level of each folder.
+Prefer not to run the script? Copy each `skills/<name>/` directory into your client's skills directory, keeping `SKILL.md` at the top level of each folder.
+
+### Claude Desktop and claude.ai
+
+Claude Desktop and claude.ai do not read a local skills folder: skills are uploaded as ZIP files. Generate the upload bundles:
+
+```bash
+bash scripts/install.sh --bundle ~/finalizzze-claude
+```
+
+The directory then contains:
+
+- `finalizzze-plugin.zip` - all seven skills in one upload (claude.ai/plugins, Add, Upload plugin);
+- one ZIP per skill (`finalizzze.zip`, `finalizzze-audit.zip`, ...) for Customize > Skills, Create skill, Upload a skill;
+- `README.txt` - the exact upload steps.
+
+Skills uploaded to your Claude account also load in Claude Code when you sign in with the same account. `--agents claude-desktop` is rejected on purpose: use `--bundle DIR` for Claude Desktop / claude.ai.
+
+### Desktop and shared surfaces
+
+- **Claude Code desktop**: uses `~/.claude/skills`, like Claude Code in the terminal and the IDE.
+- **Codex in ChatGPT desktop**: uses the Codex skills directory (`$CODEX_HOME/skills`, default `~/.codex/skills`), like Codex CLI and the IDE extension.
+- **OpenCode desktop**: uses `~/.config/opencode/skills`, like OpenCode CLI.
+- **Hermes desktop**: uses `$HERMES_HOME/skills`, like Hermes CLI and the gateway.
+- **Hermes profiles**: each profile is isolated; set `HERMES_HOME=~/.hermes/profiles/<name>` or pass `--dest ~/.hermes/profiles/<name>/skills`.
+- **Mistral Vibe desktop**: uses `~/.vibe/skills`, like Vibe CLI.
+- **`~/.agents/skills`** is the shared Agent Skills location read by many clients (Codex, OpenCode, Pi, Cursor, Gemini, Roo, Kiro CLI, Copilot, Goose, Amp, Tabnine, OpenHands, OpenClaw, Mistral Vibe, Junie). Use `--agents agents` to install only there. Codex also scans `~/.agents/skills` as well as `$CODEX_HOME/skills`; installing into both (`--all`, or `codex` with `agents`/`openhands`) prints a duplicate warning.
 
 ## Quick start
 
@@ -52,13 +103,13 @@ Install the skills, open your project, and ask your agent to finalize it ("final
 
 | Skill | What it does |
 |---|---|
-| `finalizzze` | Entry point. Sets up the working branch, runs the phases, holds the gates, keeps the report. |
-| `finalizzze-audit` | Read-only inventory: stack, git state, docs, red baseline, secrets, prioritized plan. |
-| `finalizzze-clean` | Parasite files, structure, naming - everything quarantined, never deleted. |
-| `finalizzze-code` | Dead code, unused deps, comment noise, and real bug fixes proven by tests. |
-| `finalizzze-docs` | Doc triage, README for end users, CHANGELOG, LICENSE, SECURITY, CONTRIBUTING. |
+| `finalizzze` | Entry point. Sets up the working branch, runs all phases, holds the gates, keeps the report, and checks the final A-Z re-audit. |
+| `finalizzze-audit` | Read-only full A-Z inventory: stack, git state, docs, Baseline, secrets, prioritized plan. |
+| `finalizzze-clean` | Parasite files, structure, naming - removed files go to quarantine, never deleted. |
+| `finalizzze-code` | Dead code, unused deps, design/debug comment noise, and real bug fixes proven by tests. |
+| `finalizzze-docs` | Doc triage, README checked against source, CHANGELOG, LICENSE, SECURITY, CONTRIBUTING. |
 | `finalizzze-git` | Ignore rules, untracking, attributes, commit organization. Never pushes. |
-| `finalizzze-report` | Final verification walk, report, quarantine disposition. |
+| `finalizzze-report` | Final A-Z re-audit, verification walk, report, quarantine disposition. |
 
 Each skill also works alone with a narrower mandate; the router is the normal entry point.
 
@@ -66,19 +117,20 @@ Each skill also works alone with a narrower mandate; the router is the normal en
 
 Ask your agent to finalize the project ("finalizzze", "prêt à publier", "clean the repo before pushing"). The router:
 
-1. checks git (no repo: proposes `git init`; if you decline, read-only mode) and creates a `finalizzze/<date>` working branch;
-2. runs the audit and shows you the plan - you decide the scope, and whether pre-existing failures get repaired or only "not made worse" (the default);
-3. cleans, fixes and documents, phase by phase, with small commits;
-4. stops at the gates: ambiguous fixes, the README draft, the license choice, the final quarantine purge;
-5. leaves `FINALIZZZE-REPORT.md` on the branch: what was found, what was done, what remains.
+1. checks git (no repo: proposes `git init`; if you decline, read-only mode), creates a `finalizzze/<date>` working branch and commits any WIP;
+2. runs the full A-Z audit and shows you the plan - you decide the scope, and whether pre-existing failures get repaired or only "not made worse" (the default);
+3. runs all phases in order: clean, code, docs, git hygiene, with small commits; any phase skipped on your request is recorded in the report;
+4. stops at the gates: ambiguous files/fixes, the README draft, the license choice, the final quarantine purge;
+5. re-runs the full A-Z audit and Baseline on the final tree, fixes or routes back anything new, then leaves `FINALIZZZE-REPORT.md` on the branch: what was found, what was done, what was skipped, what remains.
 
 Nothing is pushed: the push stays your decision.
 
 ## Safety
 
 - Removed files go to `.finalizzze/quarantine/<timestamp>/` with a manifest; they are purged only on explicit confirmation.
+- Design, plan and spec docs are quarantined by default, and the README is checked claim by claim against the source.
 - Git history is never rewritten; secrets are flagged, not purged.
-- The repo is never left red: the project's own checks run after every batch.
+- Checks run after every batch and no new failure is allowed against the Baseline.
 - The suite never pushes, deploys or publishes.
 
 ## For contributors

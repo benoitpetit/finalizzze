@@ -7,10 +7,6 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 
-// Cross-skill invariants: the rules one skill states must not be contradicted
-// or silently dropped by another.
-
-// 1. Mutating phases judge red state against the Baseline, not "green".
 for (const skill of ['finalizzze-clean', 'finalizzze-code']) {
   test(`${skill}: red state is judged against the Baseline, not "green"`, () => {
     const s = read(`skills/${skill}/SKILL.md`);
@@ -19,7 +15,6 @@ for (const skill of ['finalizzze-clean', 'finalizzze-code']) {
   });
 }
 
-// 2. The router commits the WIP on the working branch, never before it exists.
 test('router: the working branch is created before the WIP commit', () => {
   const s = read('skills/finalizzze/SKILL.md');
   const branch = s.indexOf('Create the working branch');
@@ -29,37 +24,85 @@ test('router: the working branch is created before the WIP commit', () => {
   assert.ok(branch < wip, 'branch must be created before the WIP commit');
 });
 
-// 3. Every skill that moves files in or out of the quarantine keeps the manifest.
+test('router: complete flow is the default and skipped phases are recorded', () => {
+  const s = read('skills/finalizzze/SKILL.md');
+  assert.match(s, /complete run: all phases/i);
+  assert.match(s, /Skipped/);
+  assert.match(s, /no silent drop/i);
+  assert.match(s, /final A-Z re-audit/i);
+});
+
 for (const skill of ['finalizzze-clean', 'finalizzze-code', 'finalizzze-docs', 'finalizzze-report']) {
   test(`${skill}: quarantine moves are recorded in MANIFEST.md`, () => {
     assert.match(read(`skills/${skill}/SKILL.md`), /MANIFEST\.md/);
   });
 }
+
 test('docs: quarantine paths are quoted', () => {
   assert.match(read('skills/finalizzze-docs/SKILL.md'), /[Qq]uote/);
 });
 
-// 6. Read-only mode is threaded through the router and the report.
 test('router: read-only mode is explicit (git checks marked n/a)', () => {
   assert.match(read('skills/finalizzze/SKILL.md'), /n\/a \(no git\)/);
 });
 
-// 10. The docs phase leaves gitignored docs alone unless asked.
 test('docs: gitignored docs are left alone unless asked', () => {
   assert.match(read('skills/finalizzze-docs/SKILL.md'), /gitignored/i);
 });
 
-// 4. The secrets scan works without git (read-only mode).
+test('docs: README claims are checked against the source', () => {
+  const s = read('skills/finalizzze-docs/SKILL.md');
+  assert.match(s, /README matches reality/);
+  assert.match(s, /source of truth/i);
+  assert.match(s, /Unverifiable claim/i);
+});
+
+test('audit: every inventory line is checked without sampling', () => {
+  const s = read('skills/finalizzze-audit/SKILL.md');
+  assert.match(s, /No sampling/i);
+  assert.match(s, /references\/inventory\.md/);
+  const inv = read('skills/finalizzze-audit/references/inventory.md');
+  assert.match(inv, /Walk every line in order/i);
+});
+
+test('report: final A-Z re-audit re-runs the inventory before closing', () => {
+  const s = read('skills/finalizzze-report/SKILL.md');
+  assert.match(s, /A-Z re-audit/);
+  assert.match(s, /inventory\.md/);
+  assert.match(s, /Re-run the full walk/i);
+});
+
+test('report: read-only checks are marked n/a', () => {
+  assert.match(read('skills/finalizzze-report/SKILL.md'), /n\/a \(read-only\)/);
+});
+
+test('code: design/plan and debug comments are removed', () => {
+  const s = read('skills/finalizzze-code/SKILL.md');
+  assert.match(s, /design notes/i);
+  assert.match(s, /debug leftovers/i);
+});
+
+test('clean: quarantine paths use one run directory', () => {
+  const s = read('skills/finalizzze-clean/SKILL.md');
+  assert.match(s, /\.finalizzze\/quarantine\/<timestamp>\/<original-path>/);
+  assert.doesNotMatch(s, /<quarantine>\/<timestamp>/);
+});
+
+test('clean: the manifest example does not contradict the wholesale rule', () => {
+  const s = read('skills/finalizzze-clean/references/file-categories.md');
+  assert.doesNotMatch(s, /^\| dist\/ \|/m);
+});
+
 test('secrets scan has a no-git fallback', () => {
   const s = read('skills/finalizzze-audit/references/secrets-patterns.md');
   assert.match(s, /no git/i);
   assert.match(s, /find/);
 });
 
-// 5. Vendored trees are never quarantined wholesale, and docs skip them.
 test('clean categories: vendored trees are never quarantined wholesale', () => {
   assert.match(read('skills/finalizzze-clean/references/file-categories.md'), /never\s+(?:[\w-]+\s+)*quarantined/i);
 });
+
 test('docs phase excludes vendored trees', () => {
   assert.match(read('skills/finalizzze-docs/SKILL.md'), /node_modules/);
   assert.match(read('skills/finalizzze-docs/references/doc-classification.md'), /node_modules/);

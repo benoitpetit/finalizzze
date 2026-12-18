@@ -3,7 +3,7 @@
 // comparison, secret scan and quarantine runs. It never regenerates the
 // Markdown report: --md-append only appends a Verification section.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.js';
 import { compareRecords } from './checks.js';
@@ -19,9 +19,12 @@ function readJson(path) {
   }
 }
 
-function gitInfo() {
-  const branch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' });
-  const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+// The repo is the parent of the evidence directory (--from is .finalizzze),
+// never the directory the command happens to be invoked from.
+function gitInfo(dir) {
+  const target = resolve(dir, '..');
+  const branch = spawnSync('git', ['-C', target, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' });
+  const head = spawnSync('git', ['-C', target, 'rev-parse', 'HEAD'], { encoding: 'utf8' });
   if (branch.status !== 0 || head.status !== 0) return { branch: null, head: null };
   return { branch: branch.stdout.trim(), head: head.stdout.trim() };
 }
@@ -63,7 +66,7 @@ export function buildReport({ dir = '.finalizzze', profile = 'standard' } = {}) 
   return {
     schema: 1,
     generatedAt: new Date().toISOString(),
-    repo: gitInfo(),
+    repo: gitInfo(dir),
     verdict,
     checks,
     secrets: secretsSummary,

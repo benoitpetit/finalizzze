@@ -54,3 +54,13 @@ test('report on an empty evidence directory is honest about missing data', () =>
   assert.equal(rep.checks.status, 'missing');
   assert.equal(rep.secrets, null);
 });
+
+test('report reads the repo of --from, not the invocation directory', () => {
+  const d = tmp();
+  // cwd is this git repository, but --from points elsewhere: no git there.
+  const r = spawnSync(process.execPath, [CLI, 'report', '--from', d, '--json'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const rep = JSON.parse(r.stdout);
+  assert.equal(rep.repo.branch, null);
+  assert.equal(rep.repo.head, null);
+});

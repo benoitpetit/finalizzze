@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readdirSync, lstatSync, realpathSync, existsSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, lstatSync, realpathSync, existsSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readlinkSync, cpSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(ROOT, 'scripts/install.sh');
@@ -364,4 +365,28 @@ test('--version matches package.json and the Claude plugin bundle', () => {
   assert.equal(install(['--bundle', out]).status, 0);
   const plugin = spawnSync('unzip', ['-p', join(out, 'finalizzze-plugin.zip'), '.claude-plugin/plugin.json'], { encoding: 'utf8' });
   assert.equal(JSON.parse(plugin.stdout).version, pkg.version);
+});
+
+test('--bundle is reproducible with SOURCE_DATE_EPOCH', () => {
+  const clone = mkdtempSync(join(tmpdir(), 'finalizzze-clone-'));
+  cpSync(join(ROOT, 'skills'), join(clone, 'skills'), { recursive: true });
+  cpSync(join(ROOT, 'scripts'), join(clone, 'scripts'), { recursive: true });
+  cpSync(join(ROOT, 'package.json'), join(clone, 'package.json'));
+
+  const env = { ...process.env, SOURCE_DATE_EPOCH: '1700000000' };
+  const bundle = (out) => {
+    const r = spawnSync('bash', [join(clone, 'scripts/install.sh'), '--bundle', out], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+  };
+  const outs = [0, 1].map(() => join(mkdtempSync(join(tmpdir(), 'finalizzze-bundle-')), 'out'));
+  bundle(outs[0]);
+  // A different mtime must not change the archive when SOURCE_DATE_EPOCH is set.
+  const file = join(clone, 'skills/finalizzze/SKILL.md');
+  utimesSync(file, new Date('2020-01-01'), new Date('2020-01-01'));
+  bundle(outs[1]);
+
+  const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+  for (const f of ['finalizzze-plugin.zip', 'finalizzze.zip']) {
+    assert.equal(sha(join(outs[0], f)), sha(join(outs[1], f)), `${f} differs between two runs`);
+  }
 });

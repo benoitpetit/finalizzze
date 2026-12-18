@@ -338,10 +338,25 @@ zip_into() {
   local out=$1 base=$2
   shift 2
   rm -f -- "$out" || die "cannot remove: $out"
+
+  # Stage the paths so mtimes can be normalized without touching the source:
+  # with SOURCE_DATE_EPOCH set, two bundles of the same content are identical.
+  local stage rel
+  stage=$(mktemp -d "${TMPDIR:-/tmp}/finalizzze-zip.XXXXXX") || die "cannot create a staging directory"
+  for rel in "$@"; do
+    mkdir -p -- "$stage/$(dirname "$rel")"
+    cp -R -- "$base/$rel" "$stage/$rel" || { rm -rf -- "$stage"; die "cannot stage: $rel"; }
+  done
+  if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
+    local stamp
+    stamp=$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d%H%M.%S 2>/dev/null || date -u -r "$SOURCE_DATE_EPOCH" +%Y%m%d%H%M.%S)
+    find "$stage" -exec touch -h -t "$stamp" {} +
+  fi
+
   if command -v zip >/dev/null 2>&1; then
-    ( cd "$base" && zip -qr "$out" "$@" ) || die "zip failed: $out"
+    ( cd "$stage" && zip -Xqr "$out" "$@" ) || { rm -rf -- "$stage"; die "zip failed: $out"; }
   elif command -v python3 >/dev/null 2>&1; then
-    python3 - "$out" "$base" "$@" <<'PY' || die "zip failed: $out"
+    python3 - "$out" "$stage" "$@" <<'PY' || { rm -rf -- "$stage"; die "zip failed: $out"; }
 import os
 import sys
 import zipfile
@@ -360,8 +375,10 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.write(path, rel)
 PY
   else
+    rm -rf -- "$stage"
     die "zip or python3 is required for --bundle"
   fi
+  rm -rf -- "$stage"
 }
 
 bundle_claude() {

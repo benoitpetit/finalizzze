@@ -1,8 +1,27 @@
+# dependencies
 node_modules/
-.finalizzze/
+
+# env
+.env
+.env.*
+!.env.example
+
+# logs
 *.log
+npm-debug.log*
+
+# OS
 .DS_Store
+
+# editors
+.idea/
+.vscode/
+*.swp
+*~
 
 # local tooling state
 .skillgraph/
 .superpowers/
+
+# finalizzze quarantine
+.finalizzze/

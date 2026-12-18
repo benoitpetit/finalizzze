@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Install the finalizzze skills into agent skills directories.
+# Install the finalizzze skills into AI agent skills directories.
 #
 # Usage: install.sh [options]
-#   --dest DIR        install into DIR instead of auto-detecting agents
-#   --copy             copy skills instead of symlinking them
-#   --force            replace existing non-symlink entries
-#   --dry-run          show the plan, change nothing
-#   --agents LIST      comma-separated opencode/claude/codex, or all/auto alone
-#   -h, --help         show this help
-#   -V, --version      show the version
+#   --dest DIR        install into DIR only (no client auto-detection)
+#   --agents LIST     clients to install into (comma-separated, see --list)
+#   --all             install into every supported client
+#   --copy            copy skills instead of symlinking them
+#   --force           replace existing non-symlink entries
+#   --dry-run         show the plan, change nothing
+#   --bundle DIR      build Claude Desktop / claude.ai upload ZIPs in DIR
+#   --list            list supported clients, paths and detection status
+#   -h, --help        show this help
+#   -V, --version     show the version
 #
 # Exit codes: 0 success or nothing to do, 1 install/preflight error,
 #             2 usage error.
@@ -16,7 +19,7 @@ set -euo pipefail
 
 : "${HOME:?HOME is not set}"
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 PROG="install.sh"
 
 mode=symlink
@@ -26,6 +29,8 @@ dest=""
 agents_opt="auto"
 agents=""
 custom_dest=""
+bundle_dir=""
+list_only=0
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 die_usage() { printf 'error: %s\n\n' "$*" >&2; usage >&2; exit 2; }
@@ -36,32 +41,41 @@ usage() {
   cat <<EOF
 finalizzze installer $VERSION
 
-Install the finalizzze skills into an agent skills directory.
+Install the finalizzze skills into AI agent skills directories.
 
 Usage:
   bash $PROG [options]
 
 Options:
-  --dest DIR          Install into DIR instead of auto-detecting agents.
-  --copy              Copy skills instead of symlinking them.
-  --force             Replace existing non-symlink entries.
+  --dest DIR          Install into DIR only; skip client auto-detection.
+  --agents LIST       Clients to install into, comma-separated (see --list),
+                      or "all" / "auto" alone. Default: auto.
+  --all               Install into every supported client.
+  --copy              Copy skill directories instead of symlinking them.
+  --force             Replace existing non-symlink skill entries.
   --dry-run           Show what would happen; change nothing.
-  --agents LIST       Comma-separated opencode/claude/codex, or all/auto alone.
-                      Default: auto (all detected; OpenCode if none).
+  --bundle DIR        Build Claude Desktop / claude.ai upload ZIPs in DIR.
+  --list              List supported clients, paths and detection status.
   -h, --help          Show this help.
   -V, --version       Show the version.
 
-Without options the installer validates the suite, detects the agent skills
-directories it finds (OpenCode, Claude Code, Codex), and symlinks the seven
-skills into each. If none exists, it uses the OpenCode directory.
+Clients: agents (shared), hermes, opencode, pi, codex, claude, cursor,
+copilot, gemini, goose, amp, roo, kiro, factory, junie, letta, mistral,
+tabnine, openhands, openclaw. Aliases: opencode-desktop, codex-desktop,
+chatgpt, claude-code, hermes-desktop, vscode, vibe, universal.
+Claude Desktop / claude.ai installs by ZIP upload; use --bundle DIR.
+
+Without options the installer validates the suite, detects installed clients,
+and symlinks the seven skills into each. If no client is detected, it installs
+into the shared ~/.agents/skills directory.
 
 Examples:
+  bash $PROG --list
   bash $PROG --dry-run
   bash $PROG
-  bash $PROG --copy --force
-  bash $PROG --dest ~/my-agent/skills
-  bash $PROG --agents opencode,claude
-  bash $PROG --agents codex
+  bash $PROG --agents opencode,claude,hermes
+  bash $PROG --all
+  bash $PROG --bundle ~/Desktop/finalizzze-claude
 
 Restart the agent session after installing so the skills are picked up.
 EOF
@@ -75,21 +89,97 @@ display_path() {
   esac
 }
 
+normalize_agent() {
+  case "$1" in
+    universal|shared) printf 'agents\n' ;;
+    opencode-desktop|opencode-desktop-app) printf 'opencode\n' ;;
+    codex-desktop|codex-cli|chatgpt|chatgpt-desktop) printf 'codex\n' ;;
+    claude-code|claude-cli) printf 'claude\n' ;;
+    hermes-desktop|hermes-agent|hermes-cli) printf 'hermes\n' ;;
+    vscode|vs-code|copilot-cli) printf 'copilot\n' ;;
+    vibe|mistral-vibe) printf 'mistral\n' ;;
+    roo-code|roocode) printf 'roo\n' ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+is_client_name() {
+  case "$1" in
+    agents|hermes|opencode|pi|codex|claude|cursor|copilot|gemini|goose|amp|roo|kiro|factory|junie|letta|mistral|tabnine|openhands|openclaw) return 0 ;;
+  esac
+  return 1
+}
+
 agent_dir() {
   case "$1" in
     custom) printf '%s\n' "$custom_dest" ;;
+    agents|openhands) printf '%s\n' "$HOME/.agents/skills" ;;
+    hermes) printf '%s\n' "${HERMES_HOME:-$HOME/.hermes}/skills" ;;
     opencode) printf '%s\n' "$HOME/.config/opencode/skills" ;;
+    pi) printf '%s\n' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills" ;;
+    codex) printf '%s\n' "${CODEX_HOME:-$HOME/.codex}/skills" ;;
     claude) printf '%s\n' "$HOME/.claude/skills" ;;
-    codex) printf '%s\n' "$HOME/.codex/skills" ;;
+    cursor) printf '%s\n' "$HOME/.cursor/skills" ;;
+    copilot) printf '%s\n' "$HOME/.copilot/skills" ;;
+    gemini) printf '%s\n' "$HOME/.gemini/skills" ;;
+    goose|amp) printf '%s\n' "$HOME/.config/agents/skills" ;;
+    roo) printf '%s\n' "$HOME/.roo/skills" ;;
+    kiro) printf '%s\n' "$HOME/.kiro/skills" ;;
+    factory) printf '%s\n' "$HOME/.factory/skills" ;;
+    junie) printf '%s\n' "$HOME/.junie/skills" ;;
+    letta) printf '%s\n' "$HOME/.letta/skills" ;;
+    mistral) printf '%s\n' "$HOME/.vibe/skills" ;;
+    tabnine) printf '%s\n' "$HOME/.tabnine/agent/skills" ;;
+    openclaw) printf '%s\n' "$HOME/.openclaw/skills" ;;
   esac
 }
 
 agent_label() {
   case "$1" in
     custom) printf 'Custom' ;;
-    opencode) printf 'OpenCode' ;;
+    agents) printf 'Shared (.agents)' ;;
+    hermes) printf 'Hermes Agent' ;;
+    opencode) printf 'OpenCode (CLI/desktop)' ;;
+    pi) printf 'Pi' ;;
+    codex) printf 'Codex / ChatGPT' ;;
     claude) printf 'Claude Code' ;;
-    codex) printf 'Codex' ;;
+    cursor) printf 'Cursor' ;;
+    copilot) printf 'Copilot / VS Code' ;;
+    gemini) printf 'Gemini CLI' ;;
+    goose|amp) printf 'Goose / Amp' ;;
+    roo) printf 'Roo Code' ;;
+    kiro) printf 'Kiro' ;;
+    factory) printf 'Factory Droid' ;;
+    junie) printf 'Junie' ;;
+    letta) printf 'Letta Code' ;;
+    mistral) printf 'Mistral Vibe' ;;
+    tabnine) printf 'Tabnine' ;;
+    openhands) printf 'OpenHands' ;;
+    openclaw) printf 'OpenClaw' ;;
+  esac
+}
+
+is_detected() {
+  case "$1" in
+    hermes) [ -d "${HERMES_HOME:-$HOME/.hermes}" ] ;;
+    opencode) [ -d "$HOME/.config/opencode" ] || [ -d "$HOME/.config/ai.opencode.desktop" ] ;;
+    pi) [ -d "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}" ] ;;
+    codex) [ -d "${CODEX_HOME:-$HOME/.codex}" ] || [ -d "$HOME/.config/Codex" ] ;;
+    claude) [ -d "$HOME/.claude" ] ;;
+    cursor) [ -d "$HOME/.cursor" ] ;;
+    copilot) [ -d "$HOME/.copilot" ] || [ -d "$HOME/.config/Code" ] || [ -d "$HOME/.vscode" ] || [ -d "$HOME/Library/Application Support/Code" ] ;;
+    gemini) [ -d "$HOME/.gemini" ] ;;
+    goose|amp) [ -d "$HOME/.config/goose" ] || [ -d "$HOME/.config/amp" ] || [ -d "$HOME/.config/agents" ] ;;
+    roo) [ -d "$HOME/.roo" ] ;;
+    kiro) [ -d "$HOME/.kiro" ] ;;
+    factory) [ -d "$HOME/.factory" ] ;;
+    junie) [ -d "$HOME/.junie" ] ;;
+    letta) [ -d "$HOME/.letta" ] ;;
+    mistral) [ -d "$HOME/.vibe" ] ;;
+    tabnine) [ -d "$HOME/.tabnine" ] ;;
+    openhands) [ -d "$HOME/.openhands" ] ;;
+    openclaw) [ -d "$HOME/.openclaw" ] ;;
+    *) return 1 ;;
   esac
 }
 
@@ -104,33 +194,65 @@ add_agent() {
   fi
 }
 
+dedupe_agents() {
+  local seen="|"
+  local out=""
+  local a d
+  local old_ifs=$IFS
+  IFS=,
+  for a in $agents; do
+    d=$(agent_dir "$a")
+    case "$seen" in
+      *"|$d|"*) continue ;;
+    esac
+    seen="$seen$d|"
+    if [ -z "$out" ]; then
+      out=$a
+    else
+      out="$out,$a"
+    fi
+  done
+  IFS=$old_ifs
+  agents=$out
+}
+
 resolve_agents() {
   case "$agents_opt" in
     auto)
       agents=""
-      for a in opencode claude codex; do
-        if [ -d "$(agent_dir "$a")" ]; then add_agent "$a"; fi
+      for a in hermes opencode pi codex claude cursor copilot gemini roo kiro factory junie letta mistral tabnine goose amp openhands openclaw; do
+        if is_detected "$a"; then add_agent "$a"; fi
       done
-      if [ -z "$agents" ]; then add_agent opencode; fi
+      if [ -z "$agents" ]; then add_agent agents; fi
       ;;
     all)
-      agents="opencode,claude,codex"
+      agents="agents,hermes,opencode,pi,codex,claude,cursor,copilot,gemini,goose,amp,roo,kiro,factory,junie,letta,mistral,tabnine,openhands,openclaw"
       ;;
     *)
       old_ifs=$IFS
       IFS=,
-      for a in $agents_opt; do
-        a=${a# }
+      for raw in $agents_opt; do
+        a=${raw# }
         a=${a% }
+        [ -n "$a" ] || continue
+        a=$(normalize_agent "$a")
         case "$a" in
-          opencode|claude|codex) add_agent "$a" ;;
-          *) IFS=$old_ifs; die_usage "unknown agent '$a' (expected: opencode, claude, codex, or all/auto alone)" ;;
+          claude-desktop|claude-ai)
+            IFS=$old_ifs
+            die_usage "Claude Desktop / claude.ai uses ZIP upload: run 'bash $PROG --bundle DIR'"
+            ;;
         esac
+        if ! is_client_name "$a"; then
+          IFS=$old_ifs
+          die_usage "unknown client '$a' (see --list)"
+        fi
+        add_agent "$a"
       done
       IFS=$old_ifs
-      if [ -z "$agents" ]; then die_usage "--agents needs at least one agent"; fi
+      if [ -z "$agents" ]; then die_usage "--agents needs at least one client"; fi
       ;;
   esac
+  dedupe_agents
 }
 
 check_writable() {
@@ -197,6 +319,117 @@ install_one() {
   fi
 }
 
+zip_into() {
+  local out=$1 base=$2
+  shift 2
+  rm -f -- "$out" || die "cannot remove: $out"
+  if command -v zip >/dev/null 2>&1; then
+    ( cd "$base" && zip -qr "$out" "$@" ) || die "zip failed: $out"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 - "$out" "$base" "$@" <<'PY' || die "zip failed: $out"
+import os
+import sys
+import zipfile
+
+out, base = sys.argv[1], sys.argv[2]
+rels = sys.argv[3:]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+    for rel in rels:
+        path = os.path.join(base, rel)
+        if os.path.isdir(path):
+            for root, _dirs, files in os.walk(path):
+                for fname in files:
+                    full = os.path.join(root, fname)
+                    zf.write(full, os.path.relpath(full, base))
+        else:
+            zf.write(path, rel)
+PY
+  else
+    die "zip or python3 is required for --bundle"
+  fi
+}
+
+bundle_claude() {
+  local out=$1
+  local name dir plugin_root
+  mkdir -p -- "$out" || die "cannot create bundle directory: $out"
+  out=$(cd "$out" && pwd -P)
+
+  for dir in "$SRC"/*/; do
+    [ -d "$dir" ] || continue
+    name=$(basename "$dir")
+    zip_into "$out/$name.zip" "$SRC" "$name"
+    info "  wrote $(display_path "$out/$name.zip")"
+  done
+
+  plugin_root=$(mktemp -d "$out/.finalizzze-plugin.XXXXXX") || die "cannot create a temporary plugin directory"
+  mkdir -p "$plugin_root/.claude-plugin" "$plugin_root/skills"
+  cp -R -- "$SRC"/. "$plugin_root/skills/" || die "cannot copy skills into the plugin bundle"
+  cat > "$plugin_root/.claude-plugin/plugin.json" <<'EOF'
+{
+  "name": "finalizzze",
+  "displayName": "finalizzze",
+  "version": "1.0.0",
+  "description": "Repository finalization skills for AI coding agents.",
+  "author": { "name": "benoitpetit" },
+  "license": "MIT",
+  "skills": ["./skills/"]
+}
+EOF
+  cat > "$plugin_root/README.md" <<'EOF'
+# finalizzze
+
+A suite of seven skills that finalizes a repository before its first public push or production cut. It audits the project, cleans the tree, fixes proven bugs with tests, rewrites the user documentation, sets up the essential files, organizes git, and leaves a verified report behind. The router `finalizzze` is the entry point; each sub-skill also works alone with a narrower mandate. The suite is interactive and never pushes.
+EOF
+  zip_into "$out/finalizzze-plugin.zip" "$plugin_root" ".claude-plugin" "skills" "README.md"
+  rm -rf -- "$plugin_root"
+
+  cat > "$out/README.txt" <<'EOF'
+Claude Desktop / claude.ai - finalizzze upload bundles
+======================================================
+
+Option A - all seven skills in one upload (recommended):
+  1. Open claude.ai/plugins (or click Plugins in the Claude sidebar).
+  2. Click Add, then Upload plugin.
+  3. Choose finalizzze-plugin.zip.
+  4. Enable the plugin or its skills if Claude asks.
+
+Option B - one skill at a time:
+  1. Open Customize > Skills (claude.ai/customize/skills), click + then
+     Create skill, and choose Upload a skill.
+  2. Upload each <skill>.zip (one ZIP per skill).
+     If your UI only shows Plugins: Plugins > Add > Upload plugin -> <skill>.zip.
+
+Skills uploaded to your Claude account also load in Claude Code when you sign
+in with the same account. Claude Desktop does not read a local skills folder.
+EOF
+
+  info ""
+  info "Claude Desktop / claude.ai bundles: $(display_path "$out")"
+  info "  all skills in one upload: claude.ai/plugins -> Add -> Upload plugin -> finalizzze-plugin.zip"
+  info "  one skill per upload: Customize > Skills -> Upload a skill -> <skill>.zip"
+}
+
+list_clients() {
+  local a d st
+  info "Supported clients:"
+  info ""
+  printf '  %-12s %-34s %s\n' "CLIENT" "SKILLS DIRECTORY" "STATUS"
+  for a in agents hermes opencode pi codex claude cursor copilot gemini goose amp roo kiro factory junie letta mistral tabnine openhands openclaw; do
+    d=$(agent_dir "$a")
+    if is_detected "$a"; then st="detected"; else st="-"; fi
+    printf '  %-12s %-34s %s\n' "$a" "$(display_path "$d")" "$st"
+  done
+  printf '  %-12s %-34s %s\n' "claude-desktop" "upload ZIP (--bundle DIR)" "n/a"
+  info ""
+  info "Aliases: opencode-desktop=opencode, codex-desktop/chatgpt=codex, claude-code=claude,"
+  info "hermes-desktop=hermes, vscode=copilot, vibe=mistral, universal=agents."
+  info ""
+  info "Desktop/shared surfaces: Claude Code desktop uses ~/.claude/skills; Claude Desktop"
+  info "and claude.ai use ZIP upload; ChatGPT desktop uses Codex (~/.codex/skills); OpenCode"
+  info "desktop uses ~/.config/opencode/skills; Hermes desktop uses \$HERMES_HOME/skills."
+}
+
 # ---- parse ----------------------------------------------------------------
 
 while [ $# -gt 0 ]; do
@@ -204,6 +437,7 @@ while [ $# -gt 0 ]; do
     --copy) mode=copy ;;
     --force) force=1 ;;
     --dry-run) dry_run=1 ;;
+    --all) agents_opt="all" ;;
     --dest)
       [ $# -ge 2 ] || die_usage "--dest needs a directory"
       dest=$2
@@ -216,6 +450,13 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --agents=*) agents_opt=${1#--agents=} ;;
+    --bundle)
+      [ $# -ge 2 ] || die_usage "--bundle needs a directory"
+      bundle_dir=$2
+      shift
+      ;;
+    --bundle=*) bundle_dir=${1#--bundle=} ; [ -n "$bundle_dir" ] || die_usage "--bundle needs a directory" ;;
+    --list) list_only=1 ;;
     -h|--help) usage; exit 0 ;;
     -V|--version) printf 'finalizzze installer %s\n' "$VERSION"; exit 0 ;;
     --) shift; break ;;
@@ -225,6 +466,17 @@ while [ $# -gt 0 ]; do
 done
 
 if [ $# -gt 0 ]; then die_usage "unexpected argument: $1"; fi
+
+if [ "$list_only" -eq 1 ]; then
+  list_clients
+  exit 0
+fi
+
+if [ -n "$bundle_dir" ]; then
+  if [ -n "$dest" ] || [ "$agents_opt" != auto ] || [ "$dry_run" -eq 1 ] || [ "$mode" = copy ] || [ "$force" -eq 1 ]; then
+    die_usage "--bundle cannot be combined with install options"
+  fi
+fi
 
 # ---- preflight ------------------------------------------------------------
 
@@ -256,6 +508,14 @@ elif [ -f "$ROOT/scripts/validate-skills.mjs" ]; then
   warn "Node.js not found; skipping skill validation (the skills themselves have no dependencies)"
 fi
 
+if [ -n "$bundle_dir" ]; then
+  if same_dir "$bundle_dir" "$SRC" || inside_source "$bundle_dir"; then
+    die "refusing: bundle directory is the skills source or inside it: $(display_path "$bundle_dir")"
+  fi
+  bundle_claude "$bundle_dir"
+  exit 0
+fi
+
 if [ -n "$dest" ]; then
   case "$dest" in
     "~") dest="$HOME" ;;
@@ -275,6 +535,21 @@ old_ifs=$IFS
 IFS=,
 for _ in $agents; do dest_count=$((dest_count + 1)); done
 IFS=$old_ifs
+
+has_codex=0
+has_shared_agents=0
+old_ifs=$IFS
+IFS=,
+for a in $agents; do
+  case "$a" in
+    codex) has_codex=1 ;;
+    agents|openhands) has_shared_agents=1 ;;
+  esac
+done
+IFS=$old_ifs
+if [ "$has_codex" -eq 1 ] && [ "$has_shared_agents" -eq 1 ]; then
+  warn "Codex reads both ~/.codex/skills and ~/.agents/skills; installing to both can show duplicate skills in Codex."
+fi
 
 conflicts=0
 old_ifs=$IFS

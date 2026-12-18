@@ -1,5 +1,7 @@
 # Secrets patterns
 
+The executable source of truth for the high-confidence patterns is `skills/finalizzze/core/lib/secret-patterns.mjs` (`node core/cli.mjs secret-scan`); the table below documents them for the auditing agent. The heuristics stay a judgment call: the core only reports high-confidence patterns, a heuristic hit means "look at it", never "confirmed secret".
+
 Scan tracked files (`git ls-files -z | xargs -0 grep -nE '<pattern>'`), plus untracked env files as a note. **No git** (read-only mode): scan the tree instead with `find . -type f` (excluding `.git`, vendored trees and the quarantine), and state `secrets: scanned N files (no git)` - never claim "no secrets" without a scan. `gitleaks detect --no-git` if installed. Report `file:line` and a truncated value (first 6 chars + `…`).
 
 ## High-confidence patterns

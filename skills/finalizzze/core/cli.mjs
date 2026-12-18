@@ -15,7 +15,7 @@ function notImplemented(name) {
 
 // Each command replaces its stub with `(argv, io) => import(...).then((m) => m.run(argv, io))`.
 const COMMANDS = {
-  'secret-scan': () => notImplemented('secret-scan'),
+  'secret-scan': (argv, io) => import('./lib/secret-scan.mjs').then((m) => m.run(argv, io)),
   checks: () => notImplemented('checks'),
   quarantine: () => notImplemented('quarantine'),
   verdict: () => notImplemented('verdict'),
@@ -45,4 +45,4 @@ if (!command) {
   io.err('Run with --help to list the commands.');
   process.exit(2);
 }
-process.exit(command(rest, io) ?? 0);
+process.exit((await command(rest, io)) ?? 0);

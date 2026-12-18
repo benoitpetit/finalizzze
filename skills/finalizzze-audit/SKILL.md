@@ -27,7 +27,7 @@ Check the repo root (and each workspace folder of a monorepo) for manifests:
 | `Cargo.toml` | Rust |
 | none of them | generic (still audit: docs, git, structure) |
 
-Several manifests in different directories: it is a monorepo or a mixed repo. Note each component with its path and stack; never average them.
+Several manifests in different directories: it is a monorepo or a mixed repo. Note each component with its path and stack; never average them. Workspace manifests (`workspaces` in `package.json`, `pnpm-workspace.yaml`, `go.work`, `[workspace]` in `Cargo.toml`) list the components explicitly: each one gets its path, its stack and its checks (see `references/inventory.md`).
 
 ## Inventory
 

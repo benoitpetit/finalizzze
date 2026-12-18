@@ -96,3 +96,22 @@ test('checks compare: an unreadable record is a usage error', () => {
   writeFileSync(bad, '{not json');
   assert.equal(run('compare', '--baseline', bad, '--current', bad, '--json').status, 2);
 });
+
+test('monorepo components run in their own cwd, never averaged', () => {
+  const root = join(ROOT, 'tests/fixtures/monorepo');
+  const cfg = join(tmp(), 'finalizzze.config.json');
+  writeFileSync(cfg, JSON.stringify({
+    checks: [
+      { command: 'node -e "process.exit(0)"', cwd: join(root, 'packages/web') },
+      { command: 'node -e "process.exit(3)"', cwd: join(root, 'services/api') },
+    ],
+  }));
+  const r = run('run', '--config', cfg, '--json');
+  assert.equal(r.status, 0, r.stderr);
+  const rec = JSON.parse(r.stdout);
+  assert.equal(rec.commands.length, 2);
+  assert.equal(rec.commands[0].cwd, join(root, 'packages/web'));
+  assert.equal(rec.commands[0].exitCode, 0);
+  assert.equal(rec.commands[1].cwd, join(root, 'services/api'));
+  assert.equal(rec.commands[1].exitCode, 3);
+});

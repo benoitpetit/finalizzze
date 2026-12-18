@@ -153,3 +153,10 @@ test('every core command referenced by a skill exists in the core CLI', () => {
   assert.ok(mentions.size > 0, 'no skill references the core');
   for (const c of mentions) assert.match(help, new RegExp(`\\b${c}\\b`), `${c} is referenced but not implemented`);
 });
+
+test('audit: monorepo workspace manifests are part of the inventory', () => {
+  const inv = read('skills/finalizzze-audit/references/inventory.md');
+  for (const manifest of ['workspaces', 'pnpm-workspace.yaml', 'go.work', 'Cargo.toml']) {
+    assert.ok(inv.includes(manifest), `${manifest} missing from the workspace detection`);
+  }
+});

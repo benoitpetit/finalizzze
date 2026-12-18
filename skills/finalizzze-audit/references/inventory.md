@@ -12,6 +12,11 @@ Walk every line in order and record each one as `found: ...`, `clean`, or `skipp
 - Huge files: `find . -type f -size +10M` (skipping vendored trees). Found: path + size.
 - Binary blobs committed: images, archives, databases. Found: list.
 
+## Workspace manifests (monorepos and mixed projects)
+
+- Look for `workspaces` in `package.json`, `pnpm-workspace.yaml`, `go.work`, `[workspace]` in `Cargo.toml`, and package lists in `pyproject.toml`.
+- Found: list every component with its path and stack. Each component keeps its own checks, docs and Baseline - never average them.
+
 ## Git
 
 - Repo present: `git rev-parse --is-inside-work-tree`.

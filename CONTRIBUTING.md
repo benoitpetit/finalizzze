@@ -26,7 +26,7 @@ npm run validate  # structural check of skills/
 
 ## Tests
 
-`tests/validate-skills.test.mjs` and `tests/install.test.mjs` run with `node --test`. Every behavior change comes with a test (write it first, watch it fail). The installer tests cover every supported client path, aliases, auto-detection, conflicts and the Claude Desktop bundles.
+`tests/validate-skills.test.mjs`, `tests/install.test.mjs`, `tests/skill-content.test.mjs` and `tests/readme.test.mjs` run with `node --test`. Every behavior change comes with a test (write it first, watch it fail). The installer tests cover every supported client path, aliases, auto-detection, conflicts and the Claude Desktop bundles; the README test checks its claims against the installer and the source tree.
 
 ## Commits
 

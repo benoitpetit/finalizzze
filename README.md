@@ -62,6 +62,8 @@ Options:
 | `--dry-run` | Print the plan and exit without changing anything. |
 | `--list` | Print supported clients, their paths and detection status. |
 | `--bundle DIR` | Build Claude Desktop / claude.ai upload ZIPs in `DIR`. |
+| `-h`, `--help` | Show help and exit. |
+| `-V`, `--version` | Show the version and exit. |
 
 The installer verifies every target after writing and exits `0` on success or when everything is already up to date, `1` on an install/preflight error, and `2` on a usage error. If an agent does not show the skills, restart its session (skills are read at startup).
 
@@ -78,7 +80,7 @@ bash scripts/install.sh --bundle ~/finalizzze-claude
 The directory then contains:
 
 - `finalizzze-plugin.zip` - all seven skills in one upload (claude.ai/plugins, Add, Upload plugin);
-- `finalizzze-*.zip` - one ZIP per skill (Customize > Skills, Create skill, Upload a skill);
+- one ZIP per skill (`finalizzze.zip`, `finalizzze-audit.zip`, ...) for Customize > Skills, Create skill, Upload a skill;
 - `README.txt` - the exact upload steps.
 
 Skills uploaded to your Claude account also load in Claude Code when you sign in with the same account. `--agents claude-desktop` is rejected on purpose: use `--bundle DIR` for Claude Desktop / claude.ai.
@@ -91,7 +93,7 @@ Skills uploaded to your Claude account also load in Claude Code when you sign in
 - **Hermes desktop**: uses `$HERMES_HOME/skills`, like Hermes CLI and the gateway.
 - **Hermes profiles**: each profile is isolated; set `HERMES_HOME=~/.hermes/profiles/<name>` or pass `--dest ~/.hermes/profiles/<name>/skills`.
 - **Mistral Vibe desktop**: uses `~/.vibe/skills`, like Vibe CLI.
-- **`~/.agents/skills`** is the shared Agent Skills location read by many clients (Codex, OpenCode, Pi, Cursor, Gemini, Roo, Kiro, Copilot, Goose, Amp, Tabnine, OpenHands, OpenClaw, Mistral Vibe, Junie). Use `--agents agents` to install only there. Codex also scans `~/.agents/skills` as well as `$CODEX_HOME/skills`; installing into both (`--all`, or `codex` with `agents`/`openhands`) prints a duplicate warning.
+- **`~/.agents/skills`** is the shared Agent Skills location read by many clients (Codex, OpenCode, Pi, Cursor, Gemini, Roo, Kiro CLI, Copilot, Goose, Amp, Tabnine, OpenHands, OpenClaw, Mistral Vibe, Junie). Use `--agents agents` to install only there. Codex also scans `~/.agents/skills` as well as `$CODEX_HOME/skills`; installing into both (`--all`, or `codex` with `agents`/`openhands`) prints a duplicate warning.
 
 ## Quick start
 
@@ -101,13 +103,13 @@ Install the skills, open your project, and ask your agent to finalize it ("final
 
 | Skill | What it does |
 |---|---|
-| `finalizzze` | Entry point. Sets up the working branch, runs the phases, holds the gates, keeps the report. |
-| `finalizzze-audit` | Read-only inventory: stack, git state, docs, red baseline, secrets, prioritized plan. |
-| `finalizzze-clean` | Parasite files, structure, naming - everything quarantined, never deleted. |
-| `finalizzze-code` | Dead code, unused deps, comment noise, and real bug fixes proven by tests. |
-| `finalizzze-docs` | Doc triage, README for end users, CHANGELOG, LICENSE, SECURITY, CONTRIBUTING. |
+| `finalizzze` | Entry point. Sets up the working branch, runs all phases, holds the gates, keeps the report, and checks the final A-Z re-audit. |
+| `finalizzze-audit` | Read-only full A-Z inventory: stack, git state, docs, Baseline, secrets, prioritized plan. |
+| `finalizzze-clean` | Parasite files, structure, naming - removed files go to quarantine, never deleted. |
+| `finalizzze-code` | Dead code, unused deps, design/debug comment noise, and real bug fixes proven by tests. |
+| `finalizzze-docs` | Doc triage, README checked against source, CHANGELOG, LICENSE, SECURITY, CONTRIBUTING. |
 | `finalizzze-git` | Ignore rules, untracking, attributes, commit organization. Never pushes. |
-| `finalizzze-report` | Final verification walk, report, quarantine disposition. |
+| `finalizzze-report` | Final A-Z re-audit, verification walk, report, quarantine disposition. |
 
 Each skill also works alone with a narrower mandate; the router is the normal entry point.
 
@@ -115,19 +117,20 @@ Each skill also works alone with a narrower mandate; the router is the normal en
 
 Ask your agent to finalize the project ("finalizzze", "prêt à publier", "clean the repo before pushing"). The router:
 
-1. checks git (no repo: proposes `git init`; if you decline, read-only mode) and creates a `finalizzze/<date>` working branch;
-2. runs the audit and shows you the plan - you decide the scope, and whether pre-existing failures get repaired or only "not made worse" (the default);
-3. cleans, fixes and documents, phase by phase, with small commits;
-4. stops at the gates: ambiguous fixes, the README draft, the license choice, the final quarantine purge;
-5. leaves `FINALIZZZE-REPORT.md` on the branch: what was found, what was done, what remains.
+1. checks git (no repo: proposes `git init`; if you decline, read-only mode), creates a `finalizzze/<date>` working branch and commits any WIP;
+2. runs the full A-Z audit and shows you the plan - you decide the scope, and whether pre-existing failures get repaired or only "not made worse" (the default);
+3. runs all phases in order: clean, code, docs, git hygiene, with small commits; any phase skipped on your request is recorded in the report;
+4. stops at the gates: ambiguous files/fixes, the README draft, the license choice, the final quarantine purge;
+5. re-runs the full A-Z audit and Baseline on the final tree, fixes or routes back anything new, then leaves `FINALIZZZE-REPORT.md` on the branch: what was found, what was done, what was skipped, what remains.
 
 Nothing is pushed: the push stays your decision.
 
 ## Safety
 
 - Removed files go to `.finalizzze/quarantine/<timestamp>/` with a manifest; they are purged only on explicit confirmation.
+- Design, plan and spec docs are quarantined by default, and the README is checked claim by claim against the source.
 - Git history is never rewritten; secrets are flagged, not purged.
-- The repo is never left red: the project's own checks run after every batch.
+- Checks run after every batch and no new failure is allowed against the Baseline.
 - The suite never pushes, deploys or publishes.
 
 ## For contributors

@@ -17,7 +17,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 ### Changed
 
 - The installer auto-detects every supported client, installs into each, and falls back to the shared `~/.agents/skills` when none is detected; `--agents` accepts the full client registry and aliases (including desktop names such as `opencode-desktop`, `chatgpt` and `hermes-desktop`). It refuses to replace a real skill directory without `--force` and leaves every destination untouched when one target conflicts.
+- The finalizzze flow now runs a complete A-Z audit at the start and a full A-Z re-audit before closing; skipped phases and remaining items are recorded, design/plan/spec and debug-comment cleanup is explicit, the README is verified claim by claim against the source, and the quarantine/report protocol is consistent across phases.
 
 ### Removed
 
-- Internal design specs/plans and the Brand identity write-up; the visual banner stays. The README no longer points to `docs/` or duplicates development details.
+- Internal working notes; the README is now end-user documentation and the visual banner stays. The README no longer points to a separate docs area or duplicates development details.

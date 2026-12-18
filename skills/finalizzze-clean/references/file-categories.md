@@ -40,8 +40,8 @@ Per category: typical patterns, the decision rule, and what the manifest reason 
 ## Misplaced files
 
 - Patterns: a test in `src/`, a markdown spec in the code tree, a fixture at the root, a config in the wrong folder.
-- Rule: move to the conventional location the project already uses (mirror the existing layout), never invent a new one.
-- Reason: `moved to <path> (convention)`.
+- Rule: move to the conventional location the project already uses (mirror the existing layout), never invent a new one; record the move in the report Clean section and commit it. A design / plan / spec document in the code tree belongs to the docs phase, not here. Destination ambiguous → ask.
+- Reason: none in the quarantine manifest (direct move, not a removal).
 
 ## Manifest example
 
@@ -50,5 +50,5 @@ Per category: typical patterns, the decision rule, and what the manifest reason 
 |---|---|---|---|
 | debug.log | temp file | clean | kept |
 | src/utils-old.ts | duplicate of src/utils.ts | clean | kept |
-| dist/ | generated artifact | clean | purged |
+| dist/stale.map | generated artifact, rebuildable | clean | purged |
 ```

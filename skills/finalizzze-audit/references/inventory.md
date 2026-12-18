@@ -1,6 +1,6 @@
 # Inventory checklist
 
-One line per check. "Found looks like" is what you report when the check hits. Every check is read-only.
+Walk every line in order and record each one as `found: ...`, `clean`, or `skipped: <reason>`. No sampling. Every check is read-only. "Found looks like" is what you report when the check hits.
 
 ## Structure
 

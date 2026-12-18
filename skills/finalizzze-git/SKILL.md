@@ -5,7 +5,7 @@ description: Git hygiene before a public push: ignore rules, untracking, attribu
 
 # finalizzze-git
 
-Make the repository itself presentable: what is tracked, what is ignored, how the history reads. Never pushes.
+Make the repository itself presentable: what is tracked, what is ignored, how the history reads. Never pushes, never rewrites history.
 
 ## .gitignore
 
@@ -42,17 +42,19 @@ Before a public push, re-scan the tracked files with the audit patterns, and the
 
 - Default branch named `main` (rename with `git branch -m` only after confirmation).
 - Group the remaining changes into small logical commits: `clean: ...`, `fix: ...`, `docs: ...`, `chore: ...`. No "misc cleanup" dump: split or explain in the body.
-- Before the last commit: `git status` must show only what you intend to commit.
+- Commit the report ledger updates and every remaining intended change; no `git checkout -- .` or history rewrite. Before the last commit: `git status` must show only what you intend to commit.
+- Every plan item owned by this phase is done or listed in the report's Remaining section; no silent drop.
 
 ## Pre-push checklist
 
 Print it, never execute the push:
 
-- [ ] checks green (or baseline unchanged)
+- [ ] checks green (or Baseline unchanged, no new failure)
+- [ ] final A-Z re-audit recorded in the report (phase 6)
 - [ ] no secrets in tracked files
 - [ ] `.gitignore` covers the stack
 - [ ] nothing tracked that should be ignored
-- [ ] README accurate, LICENSE present
+- [ ] README claims verified against source, LICENSE present, no design/plan/spec doc at the root
 - [ ] branch name and commit messages readable
 - [ ] remote configured? (`git remote -v` - the push stays the user's decision)
 
@@ -60,4 +62,4 @@ Commands and traps: `references/git-hygiene.md`.
 
 ## Done
 
-Ignore rules complete, untracking done with confirmation, attributes in place, secrets reported, commits organized, checklist printed, report section updated.
+Ignore rules complete, untracking done with confirmation, attributes in place, secrets reported, commits organized, checklist printed, no plan item dropped, report section updated.

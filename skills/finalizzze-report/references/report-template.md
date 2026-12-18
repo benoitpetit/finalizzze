@@ -9,12 +9,16 @@ Run: <YYYY-MM-DD> - branch `<branch>` - mode: <full / read-only> - stack: <detec
 
 <From the audit: git state, structure summary, docs present, Baseline. 5-10 lines.>
 
-Baseline: `<command>` → <exit code>, <N> failing (<names>), <first error>
+Baseline: <one line per check: `<command>` → exit code, N failing (names), first error>
 
 ## Plan
 
 - [x] P0 <item> (<phase>)
 - [ ] P1 <item> (<phase>)
+
+## Skipped
+
+- <phase or check - reason - explicit user agreement> (write "none" when all ran)
 
 ## Done per phase
 
@@ -44,7 +48,7 @@ Baseline: `<command>` → <exit code>, <N> failing (<names>), <first error>
 | Path | Reason | Phase | Disposition |
 |---|---|---|---|
 | `debug.log` | temp file | clean | kept |
-| `dist/` | generated artifact | clean | purged |
+| `dist/stale.map` | generated artifact, rebuildable | clean | purged |
 
 Quarantine dir: `.finalizzze/quarantine/<timestamp>/`
 
@@ -58,11 +62,14 @@ Quarantine dir: `.finalizzze/quarantine/<timestamp>/`
 
 ## Verification
 
-- tests: `<command>` → <result>
-- build: <result>
+- tests: `<command>` → <result> (Baseline-equal or green)
+- build/typecheck/lint: <result>
+- A-Z re-audit: <clean / findings with owners>
 - README claims checked: <n> - <result>
-- secrets: <none / files flagged>
-- git status: clean / <what remains>
+- secrets: <none / files flagged; scanned N files (no git) when applicable>
+- quarantine: <all entries dispositioned / n/a (read-only)>
+- git status: clean / <what remains> / n/a (no git)
+- report disposition: <keep / moved / deleted> / n/a
 - commits: <n> since `<base>`
 ```
 

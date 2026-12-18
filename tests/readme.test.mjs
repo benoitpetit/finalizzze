@@ -100,5 +100,5 @@ test('contributor commands and CI versions match the manifest', () => {
   assert.ok(pkg.scripts?.test);
   assert.ok(pkg.scripts?.validate);
   assert.match(readme, /Node\.js 20\+/);
-  assert.match(read('.github/workflows/ci.yml'), /node-version: 20/);
+  assert.match(read('.github/workflows/ci.yml'), /node:\s*\[20,\s*22,\s*24,\s*26\]/);
 });

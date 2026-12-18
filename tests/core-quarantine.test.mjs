@@ -155,3 +155,17 @@ test('purge requires --yes and keeps the manifest in the history', () => {
   assert.ok(!existsSync(join(d, '.finalizzze/quarantine', first.runId)));
   assert.ok(existsSync(join(d, '.finalizzze/quarantine/purged', `${first.runId}.json`)));
 });
+
+test('protectedPaths from the config are never quarantined', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'finalizzze.config.json'), JSON.stringify({ protectedPaths: ['keep/**'] }));
+  mkdirSync(join(d, 'keep'), { recursive: true });
+  writeFileSync(join(d, 'keep/important.md'), 'x');
+  writeFileSync(join(d, 'junk.log'), 'x');
+
+  const r = run(d, 'move', 'keep/important.md', '--reason', 'r', '--phase', 'clean', '--json');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /protected/);
+  assert.ok(existsSync(join(d, 'keep/important.md')), 'the protected file stays');
+  assert.equal(run(d, 'move', 'junk.log', '--reason', 'r', '--phase', 'clean').status, 0);
+});

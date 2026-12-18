@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PATTERNS } from './secret-patterns.mjs';
 import { parseArgs } from './args.mjs';
+import { readConfigFile } from './config.mjs';
+import { globToRegExp } from './glob.mjs';
 
 // Tool scratch directories and vendored trees are never scanned.
 const SKIP_DIRS = new Set(['node_modules', 'vendor', '.venv', 'dist', 'build', 'target', '.git', '.finalizzze', '.superpowers']);
@@ -17,16 +19,6 @@ const HISTORY_MAX_BUFFER = 64 * 1024 * 1024;
 
 function truncate(value) {
   return value.length > 6 ? `${value.slice(0, 6)}…` : value;
-}
-
-function globToRegExp(glob) {
-  const escaped = glob
-    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*\*/g, '\u0000')
-    .replace(/\*/g, '[^/]*')
-    .replace(/\?/g, '[^/]')
-    .replace(/\u0000/g, '.*');
-  return new RegExp(`^${escaped}$`);
 }
 
 function git(root, args) {
@@ -226,7 +218,9 @@ export function run(argv, io) {
     return 2;
   }
 
-  const tree = scanTree(root, { exclude: parsed.flags.exclude ?? [] });
+  const tree = scanTree(root, {
+    exclude: [...(parsed.flags.exclude ?? []), ...(readConfigFile(join(root, 'finalizzze.config.json')).config?.ignorePaths ?? [])],
+  });
   let history = null;
   if (parsed.flags.history) {
     history = scanHistory(root);

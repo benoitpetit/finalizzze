@@ -85,11 +85,18 @@ export function computeVerdict({ dir = '.finalizzze', profile = 'standard' } = {
     } else {
       evidence.checks = 'green';
     }
-  } else if (current.commands.some((c) => c.exitCode !== 0)) {
-    statuses.push('UNVERIFIED');
-    reasons.push('checks are red and there is no Baseline to prove they were already red');
+    if (cmp.missing?.length) {
+      if (evidence.checks !== 'new-failure') evidence.checks = 'missing';
+      statuses.push('UNVERIFIED');
+      reasons.push(`Baseline check(s) not rerun: ${cmp.missing.map((m) => m.command).join(', ')}`);
+    }
   } else {
-    evidence.checks = 'green';
+    statuses.push('UNVERIFIED');
+    reasons.push(
+      current.commands.some((c) => c.exitCode !== 0)
+        ? 'checks are red and there is no Baseline to prove they were already red'
+        : 'no Baseline record: a green run cannot be certified',
+    );
   }
 
   const secrets = readJson(join(dir, 'secrets.json'));

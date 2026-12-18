@@ -152,3 +152,13 @@ test('history falls back to the builtin scan when the tool fails', () => {
   assert.match(out.history.note, /gitleaks failed/);
   assert.ok(out.history.findings.length >= 1, 'the builtin scan still finds the token');
 });
+
+test('ignorePaths from the config are skipped', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'finalizzze.config.json'), JSON.stringify({ ignorePaths: ['fixtures/**'] }));
+  mkdirSync(join(d, 'fixtures/nested'), { recursive: true });
+  writeFileSync(join(d, 'fixtures/nested/fake.js'), `const k = "${FAKE_GITHUB}";\n`);
+  writeFileSync(join(d, 'real.js'), `const k = "${FAKE_AWS}";\n`);
+  const out = JSON.parse(run('--path', d, '--json').stdout);
+  assert.deepEqual(out.findings.map((f) => f.file), ['real.js']);
+});

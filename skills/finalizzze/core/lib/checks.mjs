@@ -62,11 +62,17 @@ export function compareRecords(baseline, current) {
   const newFailures = [];
   const fixed = [];
   const changed = [];
+  const missing = [];
 
   for (const cur of current.commands) {
     const base = baseByKey.get(keyOf(cur));
     if (!base) {
-      changed.push({ command: cur.command, cwd: cur.cwd, why: 'not in baseline' });
+      if (cur.exitCode !== 0) {
+        const names = cur.failing?.length ? cur.failing : ['(exit code)'];
+        newFailures.push(...names.map((name) => ({ command: cur.command, name })));
+      } else {
+        changed.push({ command: cur.command, cwd: cur.cwd, why: 'not in baseline' });
+      }
       continue;
     }
     if (base.exitCode === 0 && cur.exitCode !== 0) {
@@ -85,13 +91,13 @@ export function compareRecords(baseline, current) {
 
   for (const base of baseline.commands) {
     if (!current.commands.some((c) => keyOf(c) === keyOf(base))) {
-      changed.push({ command: base.command, cwd: base.cwd, why: 'not run' });
+      missing.push({ command: base.command, cwd: base.cwd });
     }
   }
 
   const anyRed = current.commands.some((c) => c.exitCode !== 0);
   const status = newFailures.length ? 'new-failure' : anyRed ? 'no-regression' : fixed.length ? 'fixed' : 'same';
-  return { schema: 1, status, newFailures, fixed, changed };
+  return { schema: 1, status, newFailures, fixed, changed, missing };
 }
 
 function collectCommands(flags, rest, io) {

@@ -50,7 +50,7 @@ Unverifiable claim → removed, not kept "because it was there before". Missing 
 
 ## Language and code-facing text
 
-Keep the project's existing README language. If there is none, ask (default English).
+Keep the project's existing README language, or `docsLanguage` from `finalizzze.config.json` when set. If there is none, ask (default English).
 
 When the user requires the whole repository to be in one language, audit source strings, comments, logs, prompts, and test fixtures as well as Markdown. Accent/Unicode grep catches accented text but misses ASCII-only foreign labels (`Nom`, `Courriel`, `Envoyer`); follow it with a short targeted word-list search. Remove design/debug residue and meta statements from user docs (`end-user only`, `not exposed yet`, planned/future notes).
 

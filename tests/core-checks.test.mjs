@@ -97,6 +97,20 @@ test('checks compare: an unreadable record is a usage error', () => {
   assert.equal(run('compare', '--baseline', bad, '--current', bad, '--json').status, 2);
 });
 
+test('checks compare: a Baseline command that was not rerun is missing, a current-only red one is a new failure', () => {
+  const baseline = writeRecord([cmd()]);
+  const current = writeRecord([cmd({ command: 'npm run build', exitCode: 2, failing: [] })]);
+  const out = JSON.parse(run('compare', '--baseline', baseline, '--current', current, '--json').stdout);
+  assert.equal(out.status, 'new-failure');
+  assert.deepEqual(out.missing, [{ command: 'npm test', cwd: '.' }]);
+  assert.deepEqual(out.newFailures, [{ command: 'npm run build', name: '(exit code)' }]);
+
+  const greenOnly = writeRecord([cmd({ command: 'npm run lint' })]);
+  const out2 = JSON.parse(run('compare', '--baseline', baseline, '--current', greenOnly, '--json').stdout);
+  assert.equal(out2.status, 'same');
+  assert.equal(out2.changed.length, 1);
+});
+
 test('monorepo components run in their own cwd, never averaged', () => {
   const root = join(ROOT, 'tests/fixtures/monorepo');
   const cfg = join(tmp(), 'finalizzze.config.json');

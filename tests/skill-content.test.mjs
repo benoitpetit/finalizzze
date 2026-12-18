@@ -168,3 +168,7 @@ test('router: non-interactive mode resolves every gate and never purges', () => 
   assert.match(s, /verdict --strict/);
   assert.match(read('skills/finalizzze-report/SKILL.md'), /non-interactive/i);
 });
+
+test('docs: the config docsLanguage is respected', () => {
+  assert.match(read('skills/finalizzze-docs/SKILL.md'), /docsLanguage/);
+});

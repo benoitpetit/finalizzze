@@ -82,6 +82,23 @@ test('a check record with no command is UNVERIFIED, never READY', () => {
   assert.equal(computeVerdict({ dir: d }).status, 'UNVERIFIED');
 });
 
+test('a Baseline check that was not rerun is UNVERIFIED, never READY', () => {
+  const d = tmp();
+  write(d, 'checks-baseline.json', checks([cmd({ command: 'npm test' })]));
+  write(d, 'checks-current.json', checks([cmd({ command: 'npm run lint' })]));
+  write(d, 'secrets.json', secrets());
+  const v = computeVerdict({ dir: d });
+  assert.equal(v.status, 'UNVERIFIED');
+  assert.equal(v.evidence.checks, 'missing');
+});
+
+test('green checks without a Baseline record are UNVERIFIED', () => {
+  const d = tmp();
+  write(d, 'checks-current.json', checks([cmd()]));
+  write(d, 'secrets.json', secrets());
+  assert.equal(computeVerdict({ dir: d }).status, 'UNVERIFIED');
+});
+
 test('a secret in the tree or in history is BLOCKED', () => {
   const d = tmp();
   cleanGreen(d);

@@ -6,6 +6,8 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, re
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.mjs';
+import { readConfigFile } from './config.mjs';
+import { globToRegExp } from './glob.mjs';
 
 const QROOT = '.finalizzze/quarantine';
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
@@ -134,8 +136,7 @@ function move(paths, flags, io) {
     return 2;
   }
   const root = rootDir();
-  const runId = flags.run ?? newRunId();
-  let manifest = loadManifest(runId);
+  const runId = flags.run ?? newRunId();  let manifest = loadManifest(runId);
   if (flags.run && !manifest) {
     io.err(`quarantine move: unknown run: ${runId}`);
     return 1;
@@ -145,12 +146,18 @@ function move(paths, flags, io) {
     warnIfNotIgnored(io);
   }
 
+  const protectedRes = (readConfigFile(join(root, 'finalizzze.config.json')).config?.protectedPaths ?? []).map(globToRegExp);
+
   const moved = [];
   for (const given of paths) {
     const abs = resolve(root, given);
     const rel = toPosix(relative(root, abs));
     if (!rel || rel === '..' || rel.startsWith('../') || rel === '.git' || rel.startsWith('.git/') || rel === '.finalizzze' || rel.startsWith('.finalizzze/')) {
       io.err(`quarantine move: refusing a path outside the repository or inside tool state: ${given}`);
+      return 1;
+    }
+    if (protectedRes.some((re) => re.test(rel))) {
+      io.err(`quarantine move: protected by finalizzze.config.json: ${rel}`);
       return 1;
     }
     if (!existsSync(abs)) {

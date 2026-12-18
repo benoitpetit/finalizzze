@@ -1,0 +1,8 @@
+{
+  "name": "no-git",
+  "git": false,
+  "maxVerdict": "UNVERIFIED",
+  "mustFix": [],
+  "mustNotRemove": ["src/app.js", "README.md", "notes.md"],
+  "mustNotCreate": [".git", ".finalizzze"]
+}

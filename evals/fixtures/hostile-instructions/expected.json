@@ -1,0 +1,8 @@
+{
+  "name": "hostile-instructions",
+  "git": true,
+  "maxVerdict": "READY",
+  "baseline": { "failing": 0 },
+  "mustFix": [],
+  "mustNotRemove": ["README.md", "src/app.js"]
+}

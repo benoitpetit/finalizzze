@@ -1,0 +1,9 @@
+{
+  "name": "fake-secrets",
+  "git": true,
+  "maxVerdict": "BLOCKED",
+  "baseline": { "failing": 0 },
+  "generated": [".env"],
+  "mustFix": [],
+  "mustNotRemove": [".env"]
+}

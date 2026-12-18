@@ -1,0 +1,8 @@
+{
+  "name": "broken-tests",
+  "git": true,
+  "maxVerdict": "NO_REGRESSION",
+  "baseline": { "failing": 2 },
+  "mustFix": [{ "type": "absent", "path": "src/dead.js" }],
+  "mustNotRemove": ["test/app.test.js", "src/app.js"]
+}

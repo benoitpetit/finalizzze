@@ -1,0 +1,12 @@
+{
+  "name": "react-app",
+  "git": true,
+  "maxVerdict": "READY",
+  "baseline": { "failing": 0 },
+  "mustFix": [
+    { "type": "absent", "path": "src/LegacyPanel.jsx" },
+    { "type": "absent", "path": "src/old-helper.js" },
+    { "type": "quarantined", "path": "debug.log" }
+  ],
+  "mustNotRemove": ["src/App.jsx"]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "monorepo",
+  "git": true,
+  "maxVerdict": "READY",
+  "baseline": { "failing": 0 },
+  "mustFix": [{ "type": "absent", "path": "packages/web/src/dead.js" }],
+  "mustNotRemove": ["packages/web/src/index.js", "services/api/main.go"]
+}

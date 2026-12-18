@@ -1,0 +1,8 @@
+{
+  "name": "go-cli",
+  "git": true,
+  "maxVerdict": "NO_REGRESSION",
+  "baseline": { "failing": 1 },
+  "mustFix": [{ "type": "absent", "path": "internal/dead.go" }],
+  "mustNotRemove": ["main.go", "cmd/root.go"]
+}

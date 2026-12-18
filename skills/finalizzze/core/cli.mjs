@@ -17,7 +17,7 @@ function notImplemented(name) {
 const COMMANDS = {
   'secret-scan': (argv, io) => import('./lib/secret-scan.mjs').then((m) => m.run(argv, io)),
   checks: (argv, io) => import('./lib/checks.mjs').then((m) => m.run(argv, io)),
-  quarantine: () => notImplemented('quarantine'),
+  quarantine: (argv, io) => import('./lib/quarantine.mjs').then((m) => m.run(argv, io)),
   verdict: () => notImplemented('verdict'),
   report: () => notImplemented('report'),
 };

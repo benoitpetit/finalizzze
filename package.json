@@ -1,6 +1,6 @@
 {
   "name": "finalizzze",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "Repository finalization skills for AI coding agents: installs the finalizzze skill suite into your agent's skills directory.",
   "type": "module",
   "bin": { "finalizzze": "bin/finalizzze.js" },

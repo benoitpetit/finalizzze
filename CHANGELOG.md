@@ -5,6 +5,40 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-23
+
+### Added
+
+- Strict profile now requires structured evidence: `.finalizzze/audit-az.json` (initial and final items, statuses `pass|fail|missing|ignored|unverified`, mandatory `at`) and `.finalizzze/release.json` (mandatory `at`, every item `pass`); anything missing, malformed or non-pass stays `UNVERIFIED`.
+- Secret scan reports coverage (`complete`/`partial`/`failed`), `coverageReasons`, `skippedBinary` and `history.shallow`; partial or failed coverage can never certify `READY`.
+- Quarantine manifests are validated before any path use (`validateManifest`), with symlink-parent guards across move, restore, purge, verify, reconcile, verdict and report.
+- `checks run --timeout MS` (default 120000 ms, `timedOut`, exit 124), redaction of recorded output and failing test names, and an explicit note that recording an execution is not a test certification.
+- Eval scoring enforces manifest integrity and a `minVerdict` floor, a full-path smoke test covers the non-interactive chain, and CI validates eval fixtures and package contents.
+- Dependabot tracks pinned GitHub Actions.
+
+### Changed
+
+- `verdict`, `report` and `buildReport` resolve the profile from the same validated config; broad `ignorePaths` (`**`, `*`, `**/*`, `.`, empty) lower the verdict to `UNVERIFIED` and the report exposes the effective config.
+- Config is validated when loaded (`loadConfigStrict`) by `verdict`, `report`, `secret-scan` and `quarantine move`: invalid shapes exit 2 before any read or write.
+- gitleaks uses the supported `dir` (tree) and `git` (history) commands instead of deprecated `detect`; its report lives in a private temporary directory removed in a finally block, is size-bounded, and any missing/invalid/incomplete report is a failed proof (qualified builtin fallback, coverage stays `partial`).
+- Node.js `>=22` is required (Node 20 is EOL); CI matrix is 22/24/26 and GitHub Actions are pinned to full commit SHAs with least-privilege workflow permissions.
+- CONTRIBUTING documents the manual npm publication flow and `evals:validate`/`pack --dry-run` checks.
+- Router and docs skills document unanswered-gate handling, `.finalizzze/` ignore setup, README length and code-source priority; the secret scanner scope (patterns, skips, limits) is documented.
+
+### Fixed
+
+- A forged quarantine manifest could make `restore --all --force`, `purge`, `verify` or `reconcile` read, overwrite or delete files outside the repository.
+- Files over 10 MB, unreadable files/directories, symlinks and shallow clones no longer produce a clean scan result.
+- `report` no longer used the `standard` profile when the config selected `quick` (verdict/report mismatch).
+- Malformed or missing gitleaks reports were interpreted as zero findings.
+- The documented `checks run` command placed `--out` after `--`, so the baseline file was not written.
+- Reported test names and recorded check output could keep a secret value in clear.
+- Quarantine enumeration no longer crashes on a dangling symlink nor follows symlinked run directories in verdict, report or eval scoring.
+
+### Removed
+
+- `gitleaks detect` invocation and Node.js 20 from the supported range.
+
 ## [2.2.1] - 2026-12-18
 
 ### Added

@@ -109,19 +109,39 @@ export function computeVerdict({ dir = '.finalizzze', profile = 'standard' } = {
     statuses.push('UNVERIFIED');
     reasons.push('no secret scan record (secrets.json missing)');
   } else {
-    evidence.secretsTree = (secrets.findings ?? []).length ? 'found' : 'clean';
-    if (evidence.secretsTree === 'found') {
+    const treeFindings = secrets.findings ?? [];
+    const treeClean = secrets.coverage === 'complete';
+    evidence.secretsTree = treeFindings.length ? 'found' : treeClean ? 'clean' : 'incomplete';
+    if (treeFindings.length) {
       statuses.push('BLOCKED');
-      reasons.push(`${secrets.findings.length} secret(s) in the working tree`);
+      reasons.push(`${treeFindings.length} secret(s) in the working tree`);
+    }
+    if (!treeClean) {
+      const why = (secrets.coverageReasons ?? []).slice(0, 3).join(', ');
+      statuses.push('UNVERIFIED');
+      reasons.push(`secret tree scan incomplete${why ? ` (${why})` : ''}`);
     }
     if (secrets.history) {
-      evidence.secretsHistory = (secrets.history.findings ?? []).length ? 'found' : 'clean';
-      if (evidence.secretsHistory === 'found') {
+      const history = secrets.history;
+      const historyFindings = history.findings ?? [];
+      const historyClean = history.coverage === 'complete' && !history.truncated && !history.shallow;
+      evidence.secretsHistory = historyFindings.length ? 'found' : historyClean ? 'clean' : 'incomplete';
+      if (historyFindings.length) {
         statuses.push('BLOCKED');
-        reasons.push(`${secrets.history.findings.length} secret(s) in git history`);
-      } else if (secrets.history.truncated) {
+        reasons.push(`${historyFindings.length} secret(s) in git history`);
+      }
+      if (history.shallow) {
+        statuses.push('UNVERIFIED');
+        reasons.push('shallow clone: git history was not fully scanned');
+      }
+      if (history.truncated) {
         statuses.push('UNVERIFIED');
         reasons.push('history scan truncated: not every commit was checked');
+      }
+      if (!historyClean && !history.shallow && !history.truncated) {
+        statuses.push('UNVERIFIED');
+        const why = (history.incompleteReasons ?? []).slice(0, 3).join(', ');
+        reasons.push(`history scan incomplete${why ? ` (${why})` : ''}`);
       }
     } else {
       evidence.secretsHistory = 'not-scanned';

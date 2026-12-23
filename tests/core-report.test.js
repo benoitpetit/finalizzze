@@ -19,7 +19,7 @@ test('report emits the machine report and appends the MD section', () => {
   const d = tmp();
   write(d, 'checks-current.json', { schema: 1, commands: [cmd()] });
   write(d, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
-  write(d, 'secrets.json', { schema: 1, ok: true, scanned: 3, skipped: 0, findings: [], history: { truncated: false, findings: [] } });
+  write(d, 'secrets.json', { schema: 1, ok: true, scanned: 3, skipped: 0, findings: [], coverage: 'complete', history: { truncated: false, findings: [], coverage: 'complete' } });
 
   const out = join(d, 'report.json');
   const md = join(d, 'FINALIZZZE-REPORT.md');
@@ -69,7 +69,7 @@ test('report flags a forged quarantine manifest as invalid', () => {
   const ev = join(d, '.finalizzze');
   write(ev, 'checks-current.json', { schema: 1, commands: [cmd()] });
   write(ev, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
-  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], history: { truncated: false, findings: [] } });
+  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], coverage: 'complete', history: { truncated: false, findings: [], coverage: 'complete' } });
 
   const r = spawnSync(process.execPath, [CLI, 'report', '--from', ev, '--json'], { cwd: d, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);

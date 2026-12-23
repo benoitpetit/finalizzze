@@ -14,7 +14,7 @@ The harness gives each skill its base directory; the core lives in the finalizzz
 
 | Command | Used by | What it does |
 |---|---|---|
-| `secret-scan [--path DIR] [--history] [--json]` | audit, git, router | Scans the tree (and, with `--history`, every commit) for the high-confidence secret patterns. Exit 1 on findings; values are truncated. |
+| `secret-scan [--path DIR] [--history] [--json]` | audit, git, router | Scans the tree (and, with `--history`, every commit) for the high-confidence secret patterns. JSON carries `coverage` (`complete`/`partial`/`failed`), `coverageReasons`, `skippedBinary` and `history.shallow`; exit 0 only when there are no findings and the coverage is complete, 1 on findings or incomplete coverage; values are truncated. |
 | `checks run -- <command...> [--out FILE]` | audit | Runs the project checks and records exit codes, durations, output fingerprints and failing test names. |
 | `checks run --config FILE [--out FILE]` | audit | Same, from `finalizzze.config.json` (`{"checks": [...]}`). |
 | `checks compare --baseline FILE --current FILE` | report | Compares two records: `same`, `no-regression`, `new-failure` (exit 1) or `fixed`. |

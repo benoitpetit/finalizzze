@@ -57,7 +57,7 @@ test('verdict reads the profile from the config when --profile is absent', () =>
   const ev = join(d, '.finalizzze');
   write(ev, 'checks-current.json', { schema: 1, commands: [cmd()] });
   write(ev, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
-  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], history: { truncated: false, findings: [] } });
+  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], coverage: 'complete', history: { truncated: false, findings: [], coverage: 'complete' } });
 
   let r = cli(d, 'verdict', '--from', '.finalizzze', '--json');
   assert.equal(r.status, 0, r.stderr);
@@ -83,7 +83,7 @@ test('config: license is validated and a CLI flag beats the config profile', () 
   const ev = join(d, '.finalizzze');
   write(ev, 'checks-current.json', { schema: 1, commands: [cmd()] });
   write(ev, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
-  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], history: { truncated: false, findings: [] } });
+  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], coverage: 'complete', history: { truncated: false, findings: [], coverage: 'complete' } });
   r = cli(d, 'verdict', '--from', '.finalizzze', '--profile', 'strict', '--json');
   assert.equal(JSON.parse(r.stdout).status, 'READY', 'the CLI profile beats the config one');
 });

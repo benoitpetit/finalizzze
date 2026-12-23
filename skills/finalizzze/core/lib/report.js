@@ -63,9 +63,14 @@ export function buildReport({ dir = '.finalizzze', profile = 'standard' } = {}) 
   const secrets = readJson(join(dir, 'secrets.json'));
   const secretsSummary = secrets
     ? {
-        tree: { findings: (secrets.findings ?? []).length, scanned: secrets.scanned ?? null },
+        tree: { findings: (secrets.findings ?? []).length, scanned: secrets.scanned ?? null, coverage: secrets.coverage ?? null },
         history: secrets.history
-          ? { findings: (secrets.history.findings ?? []).length, truncated: Boolean(secrets.history.truncated) }
+          ? {
+              findings: (secrets.history.findings ?? []).length,
+              truncated: Boolean(secrets.history.truncated),
+              shallow: Boolean(secrets.history.shallow),
+              coverage: secrets.history.coverage ?? null,
+            }
           : null,
       }
     : null;
@@ -90,7 +95,7 @@ function renderSection(rep) {
     `- generated: ${rep.generatedAt}`,
     `- verdict: ${v.status}${v.reasons.length ? ` - ${v.reasons.join('; ')}` : ''}`,
     `- checks: ${rep.checks.status}`,
-    `- secrets: ${rep.secrets ? `tree ${rep.secrets.tree.findings} finding(s), history ${rep.secrets.history ? `${rep.secrets.history.findings} finding(s)` : 'not scanned'}` : 'not scanned'}`,
+    `- secrets: ${rep.secrets ? `tree ${rep.secrets.tree.findings} finding(s) (coverage ${rep.secrets.tree.coverage ?? 'unknown'}), history ${rep.secrets.history ? `${rep.secrets.history.findings} finding(s) (coverage ${rep.secrets.history.coverage ?? 'unknown'}${rep.secrets.history.shallow ? ', shallow' : ''})` : 'not scanned'}` : 'not scanned'}`,
     `- quarantine: ${rep.quarantine.runs.length} run(s), ${entries} entr${entries === 1 ? 'y' : 'ies'}`,
     `- repo: ${rep.repo.branch ?? 'n/a'} @ ${rep.repo.head ? rep.repo.head.slice(0, 7) : 'n/a'}`,
     '',

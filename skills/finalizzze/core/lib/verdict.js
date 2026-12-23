@@ -4,7 +4,7 @@
 //   a project with no runnable checks is never READY
 //   quick can never exceed NO_REGRESSION; strict needs the history scan
 // Missing evidence is never assumed green.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from './args.js';
 import { compareRecords } from './checks.js';
@@ -31,7 +31,21 @@ function quarantineEvidence(dir) {
   let pending = 0;
   let issues = 0;
   for (const id of readdirSync(qdir)) {
-    if (!RUN_ID_RE.test(id) || !statSync(join(qdir, id)).isDirectory()) continue;
+    if (!RUN_ID_RE.test(id)) continue;
+    let st;
+    try {
+      st = lstatSync(join(qdir, id));
+    } catch {
+      runs++;
+      issues++;
+      continue;
+    }
+    if (st.isSymbolicLink()) {
+      runs++;
+      issues++;
+      continue;
+    }
+    if (!st.isDirectory()) continue;
     runs++;
     const mpath = join(qdir, id, 'manifest.json');
     if (hasSymlinkParent(mpath, root)) {
@@ -75,15 +89,16 @@ function validEvidenceItems(items) {
 // keeps the verdict at UNVERIFIED.
 function strictEvidenceIssues(dir) {
   const issues = [];
+  const stamp = (o) => o && typeof o.at === 'string' && o.at.trim().length > 0;
   const az = readJson(join(dir, 'audit-az.json'));
-  if (!az || az.schema !== 1 || !az.initial || !az.final || !validEvidenceItems(az.initial.items) || !validEvidenceItems(az.final.items)) {
+  if (!az || az.schema !== 1 || !az.initial || !az.final || !stamp(az.initial) || !stamp(az.final) || !validEvidenceItems(az.initial.items) || !validEvidenceItems(az.final.items)) {
     issues.push('A-Z audit evidence missing or invalid (audit-az.json)');
   } else {
     const notPass = az.final.items.filter((it) => it.status !== 'pass');
     if (notPass.length) issues.push(`A-Z final audit: ${notPass.map((it) => `${it.name}=${it.status}`).join(', ')}`);
   }
   const release = readJson(join(dir, 'release.json'));
-  if (!release || release.schema !== 1 || !validEvidenceItems(release.items)) {
+  if (!release || release.schema !== 1 || !stamp(release) || !validEvidenceItems(release.items)) {
     issues.push('release check evidence missing or invalid (release.json)');
   } else {
     const notPass = release.items.filter((it) => it.status !== 'pass');

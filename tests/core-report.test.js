@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -87,4 +87,19 @@ test('report reads the repo of --from, not the invocation directory', () => {
   const rep = JSON.parse(r.stdout);
   assert.equal(rep.repo.branch, null);
   assert.equal(rep.repo.head, null);
+});
+
+test('report survives a symlinked quarantine run directory and flags it', () => {
+  const d = tmp();
+  write(d, 'checks-current.json', { schema: 1, commands: [cmd()] });
+  write(d, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
+  write(d, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], coverage: 'complete', history: { truncated: false, findings: [], coverage: 'complete' } });
+  mkdirSync(join(d, 'quarantine'), { recursive: true });
+  symlinkSync(join(d, 'missing-target'), join(d, 'quarantine', '2026-01-01T00-00-00-abcd'));
+  const r = spawnSync(process.execPath, [CLI, 'report', '--from', d, '--json'], { cwd: d, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const rep = JSON.parse(r.stdout);
+  assert.equal(rep.quarantine.runs.length, 1);
+  assert.match(rep.quarantine.runs[0].error ?? '', /symlink|invalid/);
+  assert.equal(rep.verdict.status, 'BLOCKED');
 });

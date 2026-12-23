@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, readFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -183,4 +183,16 @@ test('CLI: --strict maps the verdict to an exit code, the default always exits 0
 
   const unverified = tmp();
   assert.equal(cli(unverified, '--strict', '--json').status, 3);
+});
+
+test('a dangling symlink in the quarantine directory never crashes the verdict', () => {
+  const d = tmp();
+  cleanGreen(d, { history: hist() });
+  const q = join(d, 'quarantine');
+  mkdirSync(q, { recursive: true });
+  symlinkSync(join(d, 'missing-target'), join(q, '2026-01-01T00-00-00-abcd'));
+  let v;
+  assert.doesNotThrow(() => { v = computeVerdict({ dir: d }); });
+  assert.equal(v.status, 'BLOCKED');
+  assert.equal(v.evidence.quarantine, 'issues');
 });

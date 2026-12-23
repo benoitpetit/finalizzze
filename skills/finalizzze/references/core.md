@@ -30,8 +30,8 @@ The skills write the core's output to fixed paths so the verdict can read it:
 - `.finalizzze/checks-baseline.json` - `checks run --out` at the start of the run.
 - `.finalizzze/checks-current.json` - `checks run --out` after the last change.
 - `.finalizzze/secrets.json` - `secret-scan --json` redirected (tree, and `--history` when required).
-- `.finalizzze/audit-az.json` - structured A-Z audit evidence required by the `strict` profile (`schema: 1`, `initial` and `final` item lists, statuses `pass|fail|missing|ignored|unverified`).
-- `.finalizzze/release.json` - structured release-check evidence required by the `strict` profile (`schema: 1`, `at`, item list, every item `pass`).
+- `.finalizzze/audit-az.json` - structured A-Z audit evidence required by the `strict` profile (`schema: 1`, `initial` and `final` each with a non-empty `at` and item list, statuses `pass|fail|missing|ignored|unverified`).
+- `.finalizzze/release.json` - structured release-check evidence required by the `strict` profile (`schema: 1`, non-empty `at`, item list, every item `pass`).
 - `.finalizzze/report.json` - `report --json-out`.
 
 ## Fallback

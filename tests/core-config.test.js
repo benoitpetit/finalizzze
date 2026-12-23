@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { buildReport } from '../skills/finalizzze/core/lib/report.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
@@ -190,4 +191,37 @@ test('broad ignorePaths lower the verdict and config exclusions are reported', (
   assert.equal(rep2.verdict.status, 'READY');
   assert.deepEqual(rep2.config.ignorePaths, ['fixtures/**']);
   assert.deepEqual(rep2.config.protectedPaths, ['docs/adr/**']);
+});
+
+test('buildReport reads the repo config when no profile is given', () => {
+  const d = tmp();
+  greenEvidence(d);
+  write(d, 'finalizzze.config.json', { profile: 'quick' });
+  const rep = buildReport({ dir: join(d, '.finalizzze') });
+  assert.equal(rep.config.profile, 'quick');
+  assert.equal(rep.verdict.status, 'NO_REGRESSION');
+});
+
+test('strict evidence without its mandatory timestamps stays UNVERIFIED', () => {
+  const d = tmp();
+  greenEvidence(d);
+  write(d, 'finalizzze.config.json', { profile: 'strict' });
+  const ev = join(d, '.finalizzze');
+  write(ev, 'release.json', releaseEvidence());
+  write(ev, 'audit-az.json', azEvidence());
+  delete (JSON.parse(readFileSync(join(ev, 'audit-az.json'), 'utf8'))).final;
+  let az = JSON.parse(readFileSync(join(ev, 'audit-az.json'), 'utf8'));
+  az.final = { items: [{ name: 'tree', status: 'pass' }] };
+  write(ev, 'audit-az.json', az);
+  assert.equal(JSON.parse(cli(d, 'verdict', '--json').stdout).status, 'UNVERIFIED', 'missing final.at');
+
+  az.final.at = '2026-12-23T01:00:00Z';
+  write(ev, 'audit-az.json', az);
+  assert.equal(JSON.parse(cli(d, 'verdict', '--json').stdout).status, 'READY');
+
+  delete JSON.parse(readFileSync(join(ev, 'release.json'), 'utf8')).at;
+  const rel = JSON.parse(readFileSync(join(ev, 'release.json'), 'utf8'));
+  delete rel.at;
+  write(ev, 'release.json', rel);
+  assert.equal(JSON.parse(cli(d, 'verdict', '--json').stdout).status, 'UNVERIFIED', 'missing release.at');
 });

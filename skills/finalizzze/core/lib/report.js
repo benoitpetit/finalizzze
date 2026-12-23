@@ -2,13 +2,13 @@
 // It aggregates the evidence already recorded in .finalizzze/: verdict, check
 // comparison, secret scan and quarantine runs. It never regenerates the
 // Markdown report: --md-append only appends a Verification section.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.js';
 import { compareRecords } from './checks.js';
 import { computeVerdict } from './verdict.js';
-import { validateManifest } from './quarantine.js';
+import { hasSymlinkParent, validateManifest } from './quarantine.js';
 import { PROFILES, loadConfigStrict, resolveProfile } from './config.js';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
@@ -37,8 +37,25 @@ function quarantineSummary(dir) {
   const root = resolve(dir, '..');
   const runs = [];
   for (const id of readdirSync(qdir)) {
-    if (!RUN_ID_RE.test(id) || !statSync(join(qdir, id)).isDirectory()) continue;
-    const m = readJson(join(qdir, id, 'manifest.json'));
+    if (!RUN_ID_RE.test(id)) continue;
+    let st;
+    try {
+      st = lstatSync(join(qdir, id));
+    } catch {
+      runs.push({ runId: id, entries: 0, error: 'invalid manifest: unreadable run directory' });
+      continue;
+    }
+    if (st.isSymbolicLink()) {
+      runs.push({ runId: id, entries: 0, error: 'invalid manifest: symlinked run directory' });
+      continue;
+    }
+    if (!st.isDirectory()) continue;
+    const mpath = join(qdir, id, 'manifest.json');
+    if (hasSymlinkParent(mpath, root)) {
+      runs.push({ runId: id, entries: 0, error: 'invalid manifest: symlink in manifest path' });
+      continue;
+    }
+    const m = readJson(mpath);
     if (!m) {
       runs.push({ runId: id, entries: 0, error: 'manifest unreadable' });
       continue;
@@ -55,8 +72,14 @@ function quarantineSummary(dir) {
 }
 
 export function buildReport({ dir = '.finalizzze', profile, config = null } = {}) {
-  const effectiveProfile = resolveProfile(profile, config);
-  const verdict = computeVerdict({ dir, profile: effectiveProfile, config });
+  let cfg = config;
+  if (profile === undefined) {
+    const loaded = loadConfigStrict(join(resolve(dir, '..'), 'finalizzze.config.json'));
+    if (loaded.error) throw new Error(loaded.error);
+    cfg = loaded.config;
+  }
+  const effectiveProfile = resolveProfile(profile, cfg);
+  const verdict = computeVerdict({ dir, profile: effectiveProfile, config: cfg });
 
   const baseline = readJson(join(dir, 'checks-baseline.json'));
   const current = readJson(join(dir, 'checks-current.json'));
@@ -82,8 +105,8 @@ export function buildReport({ dir = '.finalizzze', profile, config = null } = {}
     generatedAt: new Date().toISOString(),
     config: {
       profile: effectiveProfile,
-      ignorePaths: config?.ignorePaths ?? [],
-      protectedPaths: config?.protectedPaths ?? [],
+      ignorePaths: cfg?.ignorePaths ?? [],
+      protectedPaths: cfg?.protectedPaths ?? [],
     },
     repo: gitInfo(dir),
     verdict,

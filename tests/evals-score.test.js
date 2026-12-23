@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -178,4 +178,13 @@ test('full-path smoke: green recorded checks and complete scans agree on READY',
   assert.equal(verdict.status, 'READY');
   assert.equal(rep.verdict.status, 'READY');
   assert.equal(rep.config.profile, 'standard');
+});
+
+test('score: a symlinked quarantine run is invalid evidence, never a crash', () => {
+  const wt = tmp();
+  mkdirSync(join(wt, '.finalizzze/quarantine'), { recursive: true });
+  symlinkSync(join(wt, 'missing-target'), join(wt, '.finalizzze/quarantine', '2026-01-01T00-00-00-abcd'));
+  const fixture = fixtureDir({ name: 't', maxVerdict: 'READY', mustFix: [], mustNotRemove: [] });
+  const out = scoreFixture({ fixture, worktree: wt, report: report() });
+  assert.equal(out.gatesRespected, false);
 });

@@ -176,7 +176,7 @@ test('checks run validates --timeout', () => {
 test('checks run redacts secret values from the recorded evidence', () => {
   const d = tmp();
   const out = join(d, 'run.json');
-  const script = `console.log('ghp_' + 'a1B2c3D4'.repeat(5)); console.log('done');`;
+  const script = `console.log('not ok 1 - leaks ghp_' + 'a1B2c3D4'.repeat(5)); console.log('done');`;
   const r = run('run', '--out', out, '--json', '--', process.execPath, '-e', script);
   assert.equal(r.status, 0, r.stderr);
   const fake = 'ghp_' + 'a1B2c3D4'.repeat(5);
@@ -185,6 +185,7 @@ test('checks run redacts secret values from the recorded evidence', () => {
   assert.ok(!r.stdout.includes(fake), 'the raw token is not printed');
   const rec = JSON.parse(evidence);
   assert.match(rec.commands[0].outputTail, /\[redacted:github-token\]/);
+  assert.deepEqual(rec.commands[0].failing, ['leaks [redacted:github-token]']);
   assert.equal(rec.commands[0].timedOut, false);
 });
 

@@ -4,7 +4,7 @@
 // Output: one JSON object with the five indicators of the audit
 // (fixed, regressions, useful files removed, gates respected, verdict),
 // plus the token/time usage when a usage file is given.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from '../skills/finalizzze/core/lib/args.js';
@@ -27,8 +27,29 @@ function quarantineManifests(worktree) {
   if (!existsSync(base)) return { manifests: [], invalid: 0 };
   const manifests = [];
   let invalid = 0;
-  for (const id of readdirSync(base).filter((n) => RUN_ID_RE.test(n) && statSync(join(base, n)).isDirectory()).sort()) {
-    const m = readJson(join(base, id, 'manifest.json'));
+  for (const id of readdirSync(base)) {
+    if (!RUN_ID_RE.test(id)) continue;
+    let st;
+    try {
+      st = lstatSync(join(base, id));
+    } catch {
+      invalid++;
+      continue;
+    }
+    if (!st.isDirectory()) {
+      if (st.isSymbolicLink()) invalid++;
+      continue;
+    }
+    const mpath = join(base, id, 'manifest.json');
+    try {
+      if (lstatSync(mpath).isSymbolicLink()) {
+        invalid++;
+        continue;
+      }
+    } catch {
+      // missing manifest is invalid evidence
+    }
+    const m = readJson(mpath);
     if (!m || !validateManifest(m, { repoRoot: worktree, runId: id }).ok) {
       invalid++;
       continue;

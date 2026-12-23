@@ -21,7 +21,9 @@ const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 export function redactOutput(text) {
   let out = text;
   for (const p of PATTERNS) {
-    out = out.replace(new RegExp(p.source, 'g'), `[redacted:${p.name}]`);
+    // Consume trailing token characters next to the match too, so a longer
+    // value that starts with a known pattern does not leak its tail.
+    out = out.replace(new RegExp(`${p.source}[A-Za-z0-9_-]*`, 'g'), `[redacted:${p.name}]`);
   }
   return out;
 }
@@ -56,7 +58,7 @@ function runCommand({ argv, command, cwd, shell, timeoutMs = DEFAULT_TIMEOUT_MS 
     timeoutMs,
     outputSha256: sha256(output),
     outputTail: redactOutput(output).slice(-TAIL),
-    failing: extractFailing(output),
+    failing: extractFailing(output).map(redactOutput),
   };
 }
 

@@ -5,16 +5,18 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Tag, version and changelog agree
         run: node scripts/release-check.js "$GITHUB_REF_NAME"
@@ -23,6 +25,10 @@ jobs:
         run: npm test
       - name: Validate skills
         run: npm run validate
+      - name: Validate eval fixtures
+        run: npm run evals:validate
+      - name: Check package contents
+        run: npm pack --dry-run
 
       - name: Build reproducible bundles
         run: |

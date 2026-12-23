@@ -4,7 +4,7 @@ By participating, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Setup
 
-- Node.js 20+.
+- Node.js 22+.
 - Nothing to install: zero dependencies.
 
 ## Checks
@@ -15,6 +15,7 @@ Run these before sending anything:
 npm test               # node --test: installer, README claims, core commands, evals scoring, npm package
 npm run validate       # structural check of skills/
 npm run evals:validate # the eval fixtures are well formed
+npm pack --dry-run     # the npm tarball ships only the intended files
 ```
 
 ## Changing a skill
@@ -49,7 +50,7 @@ Small and logical, prefixed like `feat:`, `fix:`, `docs:`, `chore:`, `clean:`. O
 
 1. Write the `## [X.Y.Z] - YYYY-MM-DD` section in `CHANGELOG.md` and bump `version` in `package.json` (the installer and the Claude plugin bundle read it from there).
 2. Commit, tag `vX.Y.Z`, push the tag: the Release workflow checks the tag against `package.json` and the CHANGELOG, builds the reproducible bundles (`SOURCE_DATE_EPOCH`) and publishes the GitHub release with `sha256sums.txt`.
-3. Publish the npm package: `npm publish` (the package ships `bin/`, `skills/` and the installer; `npm pack --dry-run` shows exactly what goes out).
+3. Publish the npm package (manual step, by the maintainer who cuts the release; the Release workflow does not publish): once the tag is pushed and the GitHub release is green, run `npm publish --access public` from the tagged commit. The version published must match the tag (`package.json` version and CHANGELOG section are checked by `scripts/release-check.js`); `npm pack --dry-run` shows exactly what goes out (the package ships `bin/`, `skills/`, the installer, the validator and `scripts/install.sh`). Confirm parity after publishing with `npm view finalizzze@<version> version`.
 
 ## Never
 

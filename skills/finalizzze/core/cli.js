@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // finalizzze core: deterministic checks the finalizzze skills rely on.
-// Zero dependencies; Node.js 20+.
+// Zero dependencies; Node.js 22+.
 //
 // Usage: node core/cli.js <command> [options]
 // Exit codes: 0 success, 1 findings/failure, 2 usage error.

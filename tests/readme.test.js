@@ -107,8 +107,10 @@ test('contributor commands and CI versions match the manifest', () => {
   assert.match(contributing, /npm run validate/);
   assert.ok(pkg.scripts?.test);
   assert.ok(pkg.scripts?.validate);
-  assert.match(readme, /Node\.js 20\+/);
-  assert.match(read('.github/workflows/ci.yml'), /node:\s*\[20,\s*22,\s*24,\s*26\]/);
+  assert.equal(pkg.engines?.node, '>=22');
+  assert.doesNotMatch(readme, /Node\.js 20\+/);
+  assert.match(readme, /Node\.js 22\+/);
+  assert.match(read('.github/workflows/ci.yml'), /node:\s*\[22,\s*24,\s*26\]/);
   assert.match(read('.github/workflows/ci.yml'), /shellcheck scripts\/install\.sh/);
 });
 
@@ -117,4 +119,27 @@ test('README documents the ecosystem integrations', () => {
   for (const tool of ['Superpowers', 'Ponytail', 'Gorail', 'Humanizer', 'Vigie', 'Hermes']) {
     assert.match(readme, new RegExp(`\\b${tool}\\b`), `${tool} missing from the ecosystem section`);
   }
+});
+
+test('CI and release pin actions, use least privilege and run evals and pack checks', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const release = read('.github/workflows/release.yml');
+  const contributing = read('CONTRIBUTING.md');
+  const dependabot = read('.github/dependabot.yml');
+
+  for (const [name, yml] of [['ci', ci], ['release', release]]) {
+    assert.match(yml, /permissions:\s*\n\s+contents:\s*read/, `${name}: top-level read-only permissions`);
+    assert.doesNotMatch(yml, /node-version:\s*20\b|node:\s*20\b/, `${name}: Node 20 is EOL`);
+    assert.match(yml, /npm run evals:validate/, `${name}: eval fixtures validated`);
+    assert.match(yml, /npm pack --dry-run/, `${name}: package contents checked`);
+    assert.doesNotMatch(yml, /uses:\s*actions\/[^@\s]+@v\d/, `${name}: actions must be pinned to a full commit SHA`);
+    assert.match(yml, /uses:\s*actions\/checkout@[0-9a-f]{40}\b/, `${name}: checkout pinned`);
+    assert.match(yml, /uses:\s*actions\/setup-node@[0-9a-f]{40}\b/, `${name}: setup-node pinned`);
+  }
+  assert.doesNotMatch(release.split('\njobs:')[0], /contents:\s*write/, 'write permission is not global');
+  assert.match(release, /jobs:[\s\S]*permissions:\s*\n\s+contents:\s*write/, 'write permission scoped to the release job');
+  assert.match(dependabot, /package-ecosystem:\s*github-actions/);
+  assert.match(contributing, /Node\.js 22\+/);
+  assert.match(contributing, /npm publish/);
+  assert.match(contributing, /npm view finalizzze@/);
 });

@@ -12,7 +12,7 @@ It exists for the end of a vibe-coding session: the project works, but files are
 
 - An AI client that loads Agent Skills (see the client table below).
 - bash 3.2+ (the installer; macOS's default bash is fine).
-- Node.js 20+ for the npm install path and for the tests/validator (the bash installer itself works without it).
+- Node.js 22+ for the npm install path and for the tests/validator (the bash installer itself works without it).
 - `zip` (or `python3`) only for `--bundle` (Claude Desktop / claude.ai uploads).
 
 ## Install
@@ -23,7 +23,7 @@ cd finalizzze
 bash scripts/install.sh
 ```
 
-Or through npm (Node.js 20+) - [`finalizzze` on npm](https://www.npmjs.com/package/finalizzze):
+Or through npm (Node.js 22+) - [`finalizzze` on npm](https://www.npmjs.com/package/finalizzze):
 
 ```bash
 npx finalizzze          # one-shot install into the detected clients

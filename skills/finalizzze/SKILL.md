@@ -28,7 +28,7 @@ When not to use:
 5. Snapshot scope: show the exact file list that will be committed (tracked changes + selected untracked files) and get a one-line confirmation.
 6. Full mode only: Create the working branch `finalizzze/<YYYY-MM-DD>` (git allows it from a dirty tree; reuse it if it already exists) and **commit the WIP** on it - never a silent stash.
 7. Previous run: if `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it first; append to the report, never overwrite it or an old quarantine; previous remaining items are audited first.
-8. Start the ledger: create `FINALIZZZE-REPORT.md` at the repo root from the report template with the initial state (mode, branch, base commit, date, stack placeholder). In git full mode, commit it (`chore: start finalizzze report`).
+8. Start the ledger: create `FINALIZZZE-REPORT.md` at the repo root from the report template with the initial state (mode, branch, base commit, date, stack placeholder). Ensure `.gitignore` contains `.finalizzze/` before phase 1 (add the rule in the ledger commit when it is missing): the core writes `checks-config.json`, `checks-baseline.json`, `secrets.json` and quarantine there during the run, and evidence committed before the ignore rule becomes tracked-but-ignored in phase 5 and forces an untracking gate. Never `git add .finalizzze`; only the report is tracked. In git full mode, commit the ledger (`chore: start finalizzze report`).
 9. Tell the user in one short message: mode, branch, report path, and that all phases run in order. Then load `finalizzze-audit` and start phase 1.
 
 ## Phases
@@ -69,6 +69,8 @@ A gate is a short message plus one specific question, written in the user's lang
 
 Never ask "should I continue?" between phases: the plan was validated. Only the gates stop you.
 
+Unanswered gates: if a gate's question times out with no user reply, do not retry it in a loop and do not stall the run. Apply the non-interactive defaults (keep README/LICENSE/CoC decisions unchanged, untrack nothing, keep the quarantine, keep the report), record the timeout and each default in the report, and list the pending choices under Remaining -> To decide with the exact reversal command or option (for example the `git rm --cached -- ...` line when an ignore rule needs untracking). If the user later delegates the pending choices ("tranche pour le reste à décider"), resolve each To decide item with the safest sensible choice, record every decision and its commit in the report, commit them, and re-run the project's full checks before any separate commit/push/release request.
+
 ## Non-interactive mode (CI)
 
 With `--non-interactive` (or when the user asks for a CI run), gates never wait. Resolve each one by the safest default and record it in the report:
@@ -99,7 +101,7 @@ Expect back: the updated report section, the commits, and the next step (gate, n
 
 - created at setup with the initial state and committed in git full mode;
 - updated by each phase (append, never regenerate);
-- finalized by the finalizzze-report phase;
+- finalized by the finalizzze-report phase: set the run's `Verdict:` line from `PENDING` to the final verdict (mention the core-computed verdict), append a template-structured Final report section (Initial state, Baseline, Plan, Skipped, Done per phase, Functional fixes, Quarantine, Remaining with To fix / To decide, Verification, Pre-push checklist), then run `core/cli.js report --json-out .finalizzze/report.json --md-append FINALIZZZE-REPORT.md`;
 - its disposition (keep / move to docs / delete) is asked at the end; apply it and commit the result so the branch ends clean. In read-only mode or without git, the report stays at the repo root.
 
 ## Reuse when present

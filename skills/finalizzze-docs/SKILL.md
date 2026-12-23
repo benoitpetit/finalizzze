@@ -22,7 +22,7 @@ Moves go through the quarantine protocol: `.finalizzze/quarantine/<timestamp>/<o
 
 ## README gate
 
-Draft first, show it, get approval, then write. The README is end-user documentation only (skeleton and examples in `references/readme-template.md`):
+Draft first, show it, get approval, then write. A general request to update all documentation, or a later "continue" without approval of the concrete draft, does not waive this gate. If approval is skipped, timed out, or unanswered, leave `README.md` unchanged, record the unresolved README findings, continue with the other docs, and do not repeat the same prompt unless the user reopens that decision. The README is end-user documentation only (skeleton and examples in `references/readme-template.md`):
 
 - what it is, who it is for, status
 - install, quickstart, usage, configuration
@@ -46,7 +46,12 @@ Do not eyeball coverage when the repo has registries, manifests, or scripts. Run
 - every `package.json` script and every file under `scripts/` against the docs; put developer-only entries in `CONTRIBUTING.md` rather than bloating user pages;
 - contradictory stale phrases after new features land (`not exposed yet`, `there is no ...`, old ports, old counts, `profile-wide` after scoping was added).
 
-Unverifiable claim → removed, not kept "because it was there before". Missing feature → documented only if it works. Record how many claims were checked in the report's Verification section.
+- Unverifiable claim → removed, not kept "because it was there before". Missing feature → documented only if it works. Record how many claims were checked in the report's Verification section.
+- If tests or capability checks assert README content (tool-name coverage, counts, a contract row), keep a collapsed index or a minimal contract row when moving a table out, and run those checks before committing; moving the table alone can break them.
+
+## README length and legibility
+
+The README is a front door, not the manual. If it carries more than the first screen of setup, usage, and troubleshooting, move depth to `docs/` and keep the README skimmable. Use one guide per topic and do not duplicate long commands across README/docs. When moving content, check every relative link/anchor and any test/capability check that asserts README text or a table; update the check or keep a minimal contract row rather than breaking it.
 
 ## Language and code-facing text
 
@@ -58,6 +63,8 @@ When the user requires the whole repository to be in one language, audit source 
 
 Keep a Changelog format (`Added`, `Changed`, `Fixed`, `Removed`). Bootstrap from `git log` when history exists, else `## [Unreleased]` with an `Initial release` section. Never invent entries.
 
+When the repo has a release/version guide (tags, changelog, assets, installer), keep install/update/rollback commands in that one guide, update version examples and any version-asserting tests on every bump, and link the guide from README/CONTRIBUTING instead of duplicating procedures. See `release-versioning` for the workflow.
+
 ## LICENSE
 
 Always ask which license: offer the `license` value from `finalizzze.config.json` when set, else MIT as the default; short guide in `references/license-guide.md`. Write the full standard text with the correct year and holder, and add the pointer line at the end of the README.
@@ -68,9 +75,13 @@ Always ask which license: offer the `license` value from `finalizzze.config.json
 - `CONTRIBUTING.md`: setup, checks to run, commit/PR rules (concise, from what the repo actually does).
 - `CODE_OF_CONDUCT.md`: optional, ask. Default to a short one or the Contributor Covenant.
 
+## Code source has priority
+
+Standing rule: the code source is authoritative. If documentation contradicts code and the user says the code is right, correct the documentation or report the gap; do not change code to satisfy prose. Change code only when the documented behavior is the intended contract and the user asks for it (or it is a real bug), and cover the fix with a test.
+
 ## Commit and checks
 
-Group doc changes into small `docs:` commits. Re-run the project checks after docs edits (some tests and CI read the README) and compare with the Baseline: no new failure. If a docs claim exposes a code bug, report it. When the documented behavior is the intended user contract and the mismatch is a wiring gap (for example docs promise auto-detection but one caller still uses a hardcoded default), fix the source and cover it in the same finalization pass; otherwise correct the doc. Never leave a claim describing behavior the code does not implement.
+Group doc changes into small `docs:` commits. Re-run the project checks after docs edits (some tests and CI read the README) and compare with the Baseline: no new failure. If a docs claim exposes a code bug, report it. Apply the Code source has priority rule: correct the documentation or report the gap unless the user asks for a code fix or the mismatch is a real bug in the intended contract; cover any code fix with a test. Never leave a claim describing behavior the code does not implement.
 
 ## Anti-slop pass
 

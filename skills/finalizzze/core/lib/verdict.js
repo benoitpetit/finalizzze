@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from './args.js';
 import { compareRecords } from './checks.js';
-import { hashPath } from './quarantine.js';
+import { hashPath, hasSymlinkParent, validateManifest } from './quarantine.js';
 import { PROFILES, readConfigFile } from './config.js';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
@@ -33,8 +33,13 @@ function quarantineEvidence(dir) {
   for (const id of readdirSync(qdir)) {
     if (!RUN_ID_RE.test(id) || !statSync(join(qdir, id)).isDirectory()) continue;
     runs++;
-    const m = readJson(join(qdir, id, 'manifest.json'));
-    if (!m) {
+    const mpath = join(qdir, id, 'manifest.json');
+    if (hasSymlinkParent(mpath, root)) {
+      issues++;
+      continue;
+    }
+    const m = readJson(mpath);
+    if (!m || !validateManifest(m, { repoRoot: root, runId: id }).ok) {
       issues++;
       continue;
     }
@@ -42,7 +47,7 @@ function quarantineEvidence(dir) {
       if (e.state === 'pending') pending++;
       if (e.state === 'restored' || e.state === 'purged') continue;
       const abs = join(root, e.quarantinedPath);
-      if (!existsSync(abs)) {
+      if (hasSymlinkParent(abs, root) || !existsSync(abs)) {
         issues++;
         continue;
       }

@@ -2,15 +2,15 @@
 // human rendering. A move is recorded as pending before touching the disk, so
 // an interrupted run never loses a file (reconciliation lands in Task 2.5).
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.js';
 import { readConfigFile } from './config.js';
 import { globToRegExp } from './glob.js';
 
 const QROOT = '.finalizzze/quarantine';
-const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
+export const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 
 const rootDir = () => resolve(process.cwd());
 const toPosix = (p) => p.split(sep).join('/');
@@ -26,6 +26,87 @@ function entryExists(p) {
   }
 }
 
+function normalizeRepoPath(p) {
+  const abs = resolve(p);
+  try {
+    return realpathSync(abs);
+  } catch {
+    return abs;
+  }
+}
+
+// A manifest is untrusted input: every path it carries must stay inside the
+// repository and inside its own run directory before anything touches disk.
+export function validateManifest(manifest, { repoRoot, runId } = {}) {
+  const errors = [];
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return { ok: false, errors: ['manifest is not an object'] };
+  }
+  if (manifest.schema !== 1) errors.push(`unsupported schema: ${JSON.stringify(manifest.schema)}`);
+  if (typeof manifest.runId !== 'string' || !RUN_ID_RE.test(manifest.runId)) {
+    errors.push(`invalid runId: ${JSON.stringify(manifest.runId)}`);
+  } else if (runId !== undefined && manifest.runId !== runId) {
+    errors.push(`runId mismatch: manifest has ${manifest.runId}, expected ${runId}`);
+  }
+  if (typeof manifest.repoRoot !== 'string' || !manifest.repoRoot) {
+    errors.push('missing repoRoot');
+  } else if (normalizeRepoPath(manifest.repoRoot) !== normalizeRepoPath(repoRoot ?? rootDir())) {
+    errors.push(`repoRoot mismatch: manifest has ${manifest.repoRoot}`);
+  }
+  if (!Array.isArray(manifest.entries)) {
+    errors.push('entries is not an array');
+    return { ok: false, errors };
+  }
+  const seen = new Set();
+  manifest.entries.forEach((e, i) => {
+    const at = `entries[${i}]`;
+    if (!e || typeof e !== 'object' || Array.isArray(e)) {
+      errors.push(`${at}: not an object`);
+      return;
+    }
+    const op = e.originalPath;
+    if (typeof op !== 'string' || !op) {
+      errors.push(`${at}: originalPath is empty`);
+    } else {
+      if (isAbsolute(op) || op.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(op)) errors.push(`${at}: originalPath is absolute: ${op}`);
+      const segs = op.split('/');
+      if (segs.some((s) => s === '' || s === '.' || s === '..')) errors.push(`${at}: originalPath has an empty, '.' or '..' segment: ${op}`);
+      if (segs[0] === '.git' || segs[0] === '.finalizzze') errors.push(`${at}: originalPath is inside tool state: ${op}`);
+      if (seen.has(op)) errors.push(`${at}: duplicate originalPath: ${op}`);
+      seen.add(op);
+    }
+    if (typeof manifest.runId === 'string' && typeof op === 'string' && op) {
+      const expected = `${QROOT}/${manifest.runId}/${op}`;
+      if (e.quarantinedPath !== expected) errors.push(`${at}: quarantinedPath does not match the run relation (expected ${expected})`);
+    }
+    if (typeof e.sha256 !== 'string' || !/^[0-9a-fA-F]{64}$/.test(e.sha256)) errors.push(`${at}: sha256 is not 64 hex characters`);
+    if (!['pending', 'moved', 'restored', 'purged'].includes(e.state)) errors.push(`${at}: invalid state: ${JSON.stringify(e.state)}`);
+  });
+  return { ok: errors.length === 0, errors };
+}
+
+// True when a parent component of abs (relative to root) is a symlink: the
+// path would escape through the link. The final component may be a symlink
+// payload; parents may not. Missing components stop the walk (nothing below
+// them exists yet).
+export function hasSymlinkParent(abs, root = rootDir()) {
+  const base = resolve(root);
+  const rel = relative(base, resolve(abs));
+  if (!rel) return false;
+  if (rel === '..' || rel.startsWith(`..${sep}`)) return true;
+  const parts = rel.split(sep);
+  let cur = base;
+  for (const part of parts.slice(0, -1)) {
+    cur = join(cur, part);
+    try {
+      if (lstatSync(cur).isSymbolicLink()) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 // Copy a file, a directory tree or a symlink (cpSync fails on a dangling link).
 function copyEntry(src, dest) {
   mkdirSync(dirname(dest), { recursive: true });
@@ -36,7 +117,16 @@ function copyEntry(src, dest) {
 function runIds() {
   const base = join(rootDir(), QROOT);
   if (!existsSync(base)) return [];
-  return readdirSync(base).filter((n) => RUN_ID_RE.test(n) && statSync(join(base, n)).isDirectory()).sort();
+  return readdirSync(base)
+    .filter((n) => {
+      if (!RUN_ID_RE.test(n)) return false;
+      try {
+        return lstatSync(join(base, n)).isDirectory();
+      } catch {
+        return false;
+      }
+    })
+    .sort();
 }
 
 function newRunId() {
@@ -50,14 +140,28 @@ function newRunId() {
   return id;
 }
 
+// Distinguishes a missing manifest from a present-but-invalid one, so callers
+// can report integrity problems instead of silently treating them as absent.
 function loadManifest(runId) {
+  if (!RUN_ID_RE.test(runId)) return { status: 'invalid', errors: [`invalid runId: ${runId}`] };
+  const root = rootDir();
   const p = manifestPath(runId);
-  if (!existsSync(p)) return null;
+  if (hasSymlinkParent(p, root)) return { status: 'invalid', errors: ['symlink component in manifest path'] };
+  if (!existsSync(p)) return { status: 'missing', errors: [] };
   try {
-    return JSON.parse(readFileSync(p, 'utf8'));
+    if (lstatSync(p).isSymbolicLink()) return { status: 'invalid', errors: ['manifest.json is a symlink'] };
   } catch {
-    return null;
+    return { status: 'missing', errors: [] };
   }
+  let m;
+  try {
+    m = JSON.parse(readFileSync(p, 'utf8'));
+  } catch {
+    return { status: 'invalid', errors: ['manifest unreadable'] };
+  }
+  const v = validateManifest(m, { repoRoot: root, runId });
+  if (!v.ok) return { status: 'invalid', manifest: m, errors: v.errors };
+  return { status: 'ok', manifest: m, errors: [] };
 }
 
 function renderManifestMd(m) {
@@ -79,6 +183,7 @@ function renderManifestMd(m) {
 
 function saveManifest(m) {
   const p = manifestPath(m.runId);
+  if (hasSymlinkParent(p, rootDir())) throw new Error(`refusing to write a manifest through a symlinked directory: ${m.runId}`);
   mkdirSync(dirname(p), { recursive: true });
   const tmp = `${p}.tmp-${process.pid}`;
   writeFileSync(tmp, `${JSON.stringify(m, null, 2)}\n`);
@@ -122,11 +227,13 @@ function warnIfNotIgnored(io) {
 // quarantine (finish the record), or still in place (retry the move), or in
 // both places (leave it pending: a human must decide).
 function reconcileOne(m) {
+  const root = rootDir();
   let changed = false;
   for (const e of m.entries) {
     if (e.state !== 'pending') continue;
-    const src = join(rootDir(), e.originalPath);
-    const q = join(rootDir(), e.quarantinedPath);
+    const src = join(root, e.originalPath);
+    const q = join(root, e.quarantinedPath);
+    if (hasSymlinkParent(src, root) || hasSymlinkParent(q, root)) continue;
     if (entryExists(q) && !entryExists(src)) {
       e.state = 'moved';
       e.movedAt ??= new Date().toISOString();
@@ -157,10 +264,19 @@ function move(paths, flags, io) {
     return 2;
   }
   const root = rootDir();
-  const runId = flags.run ?? newRunId();  let manifest = loadManifest(runId);
-  if (flags.run && !manifest) {
-    io.err(`quarantine move: unknown run: ${runId}`);
-    return 1;
+  const runId = flags.run ?? newRunId();
+  let manifest = null;
+  if (flags.run) {
+    const loaded = loadManifest(runId);
+    if (loaded.status === 'missing') {
+      io.err(`quarantine move: unknown run: ${runId}`);
+      return 1;
+    }
+    if (loaded.status !== 'ok') {
+      io.err(`quarantine move: invalid manifest (${runId}): ${loaded.errors.join('; ')}`);
+      return 1;
+    }
+    manifest = loaded.manifest;
   }
   if (!manifest) {
     manifest = { schema: 1, runId, session: randomUUID(), createdAt: new Date().toISOString(), repoRoot: root, entries: [] };
@@ -193,6 +309,10 @@ function move(paths, flags, io) {
     const qabs = join(root, qrel);
     if (entryExists(qabs)) {
       io.err(`quarantine move: target already exists: ${qrel}`);
+      return 1;
+    }
+    if (hasSymlinkParent(abs, root) || hasSymlinkParent(qabs, root)) {
+      io.err(`quarantine move: refusing a path through a symlinked directory: ${given}`);
       return 1;
     }
 
@@ -235,30 +355,62 @@ function move(paths, flags, io) {
 }
 
 function list(flags, io) {
-  const runs = (flags.run ? [flags.run] : runIds()).map((id) => loadManifest(id)).filter(Boolean);
+  const ids = flags.run ? [flags.run] : runIds();
+  const runs = [];
+  const invalid = [];
+  for (const id of ids) {
+    const loaded = loadManifest(id);
+    if (loaded.status === 'ok') runs.push(loaded.manifest);
+    else if (loaded.status === 'invalid') invalid.push({ runId: id, errors: loaded.errors });
+  }
   if (flags.json) {
-    io.json({ schema: 1, runs });
+    io.json({ schema: 1, runs, invalid });
     return 0;
   }
-  if (!runs.length) io.out('no quarantine runs');
+  if (!runs.length && !invalid.length) io.out('no quarantine runs');
   for (const m of runs) {
     io.out(`${m.runId}  ${m.entries.length} entr${m.entries.length === 1 ? 'y' : 'ies'}`);
     for (const e of m.entries) io.out(`  ${e.disposition}  ${e.originalPath}`);
   }
+  for (const inv of invalid) io.err(`invalid manifest (${inv.runId}): ${inv.errors.join('; ')}`);
   return 0;
 }
 
 function restore(paths, flags, io) {
+  const root = rootDir();
   const ids = flags.run ? [flags.run] : runIds();
-  const restored = [];
+  const plans = [];
   for (const id of ids) {
-    const m = loadManifest(id);
-    if (!m) continue;
+    const loaded = loadManifest(id);
+    if (loaded.status === 'missing') continue;
+    if (loaded.status !== 'ok') {
+      io.err(`quarantine restore: invalid manifest (${id}): ${loaded.errors.join('; ')}`);
+      return 1;
+    }
+    const m = loaded.manifest;
+    const selected = m.entries.filter((e) => {
+      if (e.state === 'restored' || e.state === 'purged' || e.disposition === 'restored') return false;
+      return flags.all || paths.includes(e.originalPath);
+    });
+    // Validate every selected entry before touching the disk, so a refused
+    // manifest never leaves a half-restored run behind.
+    for (const e of selected) {
+      if (hasSymlinkParent(join(root, e.quarantinedPath), root)) {
+        io.err(`quarantine restore: refusing a quarantine path through a symlinked directory: ${e.originalPath}`);
+        return 1;
+      }
+      if (hasSymlinkParent(join(root, e.originalPath), root)) {
+        io.err(`quarantine restore: refusing a destination through a symlinked directory: ${e.originalPath}`);
+        return 1;
+      }
+    }
+    plans.push({ m, selected });
+  }
+  const restored = [];
+  for (const { m, selected } of plans) {
     reconcileOne(m);
-    for (const e of m.entries) {
-      if (e.state === 'restored' || e.state === 'purged' || e.disposition === 'restored') continue;
-      if (!flags.all && !paths.includes(e.originalPath)) continue;
-      const q = join(rootDir(), e.quarantinedPath);
+    for (const e of selected) {
+      const q = join(root, e.quarantinedPath);
       if (!entryExists(q)) {
         io.err(`quarantine restore: missing from quarantine: ${e.originalPath}`);
         return 1;
@@ -267,10 +419,12 @@ function restore(paths, flags, io) {
         io.err(`quarantine restore: sha256 mismatch, refusing: ${e.originalPath}`);
         return 1;
       }
-      let target = join(rootDir(), e.originalPath);
+      let target = join(root, e.originalPath);
       if (entryExists(target)) {
         if (flags.force) {
-          rmSync(target, { recursive: true, force: true });
+          // Never follow the existing entry: a symlink there could point outside.
+          if (lstatSync(target).isSymbolicLink()) unlinkSync(target);
+          else rmSync(target, { recursive: true, force: true });
         } else if (flags.suffix) {
           let n = 1;
           while (existsSync(`${target}.restored-${n}`)) n++;
@@ -285,7 +439,7 @@ function restore(paths, flags, io) {
       e.disposition = 'restored';
       e.state = 'restored';
       e.restoredAt = new Date().toISOString();
-      e.restoredTo = toPosix(relative(rootDir(), target));
+      e.restoredTo = toPosix(relative(root, target));
       saveManifest(m);
       restored.push(e);
     }
@@ -303,8 +457,13 @@ function reconcile(flags, io) {
   const ids = flags.run ? [flags.run] : runIds();
   const entries = [];
   for (const id of ids) {
-    const m = loadManifest(id);
-    if (!m) continue;
+    const loaded = loadManifest(id);
+    if (loaded.status === 'missing') continue;
+    if (loaded.status !== 'ok') {
+      io.err(`quarantine reconcile: invalid manifest (${id}): ${loaded.errors.join('; ')}`);
+      return 1;
+    }
+    const m = loaded.manifest;
     reconcileOne(m);
     entries.push(...m.entries.map((e) => ({ runId: id, ...e })));
   }
@@ -322,46 +481,71 @@ function purge(flags, io) {
     io.err('quarantine purge: --yes is required');
     return 2;
   }
-  const m = loadManifest(flags.run);
-  if (!m) {
+  const root = rootDir();
+  const loaded = loadManifest(flags.run);
+  if (loaded.status === 'missing') {
     io.err(`quarantine purge: unknown run: ${flags.run}`);
     return 1;
   }
+  if (loaded.status !== 'ok') {
+    io.err(`quarantine purge: invalid manifest (${flags.run}): ${loaded.errors.join('; ')}`);
+    return 1;
+  }
+  const m = loaded.manifest;
   for (const e of m.entries) {
     if (e.state === 'restored') continue;
-    const q = join(rootDir(), e.quarantinedPath);
+    const q = join(root, e.quarantinedPath);
+    if (hasSymlinkParent(q, root)) {
+      io.err(`quarantine purge: refusing a quarantine path through a symlinked directory: ${e.originalPath}`);
+      return 1;
+    }
     if (!entryExists(q)) continue;
     if (hashPath(q).sha256 !== e.sha256) {
       io.err(`quarantine purge: sha256 mismatch, refusing: ${e.originalPath}`);
       return 1;
     }
   }
-  const histDir = join(rootDir(), QROOT, 'purged');
+  const histDir = join(root, QROOT, 'purged');
+  if (entryExists(histDir) && lstatSync(histDir).isSymbolicLink()) {
+    io.err('quarantine purge: refusing a symlinked history directory');
+    return 1;
+  }
   mkdirSync(histDir, { recursive: true });
   const hist = join(histDir, `${m.runId}.json`);
   writeFileSync(hist, `${JSON.stringify({ ...m, purgedAt: new Date().toISOString() }, null, 2)}\n`);
-  rmSync(join(rootDir(), QROOT, m.runId), { recursive: true, force: true });
-  if (flags.json) io.json({ schema: 1, runId: m.runId, history: toPosix(relative(rootDir(), hist)) });
-  else io.out(`purged ${m.runId} (manifest kept at ${toPosix(relative(rootDir(), hist))})`);
+  rmSync(join(root, QROOT, m.runId), { recursive: true, force: true });
+  if (flags.json) io.json({ schema: 1, runId: m.runId, history: toPosix(relative(root, hist)) });
+  else io.out(`purged ${m.runId} (manifest kept at ${toPosix(relative(root, hist))})`);
   return 0;
 }
 
-function verify(flags, io) {  const ids = flags.run ? [flags.run] : runIds();
+function verify(flags, io) {
+  const root = rootDir();
+  const ids = flags.run ? [flags.run] : runIds();
   const issues = [];
   let checked = 0;
   for (const id of ids) {
-    const m = loadManifest(id);
-    if (!m) {
+    const loaded = loadManifest(id);
+    if (loaded.status === 'missing') {
       issues.push({ runId: id, path: null, problem: 'manifest missing or unreadable' });
       continue;
     }
+    if (loaded.status !== 'ok') {
+      issues.push({ runId: id, path: null, problem: `invalid manifest: ${loaded.errors.join('; ')}` });
+      continue;
+    }
+    const m = loaded.manifest;
     for (const e of m.entries) {
       if (e.state === 'pending') {
         issues.push({ runId: id, path: e.originalPath, problem: 'pending (interrupted move; run reconcile)' });
         continue;
       }
       if (e.state === 'restored' || e.state === 'purged') continue;
-      const abs = join(rootDir(), e.quarantinedPath);
+      const abs = join(root, e.quarantinedPath);
+      if (hasSymlinkParent(abs, root)) {
+        issues.push({ runId: id, path: e.originalPath, problem: 'symlink component in quarantine path' });
+        continue;
+      }
       if (!entryExists(abs)) {
         issues.push({ runId: id, path: e.originalPath, problem: 'missing from quarantine' });
         continue;

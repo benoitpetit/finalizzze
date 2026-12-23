@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync, symlinkSync, readlinkSync, lstatSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync, symlinkSync, readlinkSync, lstatSync, realpathSync, renameSync } from 'node:fs';
+import * as quarantineCore from '../skills/finalizzze/core/lib/quarantine.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -213,4 +214,162 @@ test('verify reports a pending entry', () => {
   const r = run(d, 'verify', '--json');
   assert.equal(r.status, 1);
   assert.match(JSON.parse(r.stdout).issues[0].problem, /pending/);
+});
+
+// --- Forged manifests (P0-1): no path from a manifest may escape the repo ---
+
+function forgeSetup(mutate) {
+  const base = tmp();
+  const repo = join(base, 'repo');
+  mkdirSync(repo, { recursive: true });
+  const outside = join(base, 'outside.txt');
+  writeFileSync(outside, 'sentinel\n');
+  writeFileSync(join(repo, 'payload.txt'), 'evil payload\n');
+  const first = JSON.parse(run(repo, 'move', 'payload.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  const mpath = join(repo, first.manifestPath);
+  const m = JSON.parse(readFileSync(mpath, 'utf8'));
+  mutate(m, { base, repo, outside, runId: first.runId });
+  writeFileSync(mpath, JSON.stringify(m, null, 2));
+  return { base, repo, outside, runId: first.runId, manifestPath: mpath };
+}
+const assertSentinel = (p) => assert.equal(readFileSync(p, 'utf8'), 'sentinel\n', 'the file outside the repo is untouched');
+
+test('validateManifest accepts a legitimate manifest and rejects forged fields', () => {
+  const { validateManifest, RUN_ID_RE } = quarantineCore;
+  assert.equal(typeof validateManifest, 'function');
+  const d = tmp();
+  const runId = '2026-01-01T00-00-00-abcd';
+  const m = {
+    schema: 1, runId, repoRoot: realpathSync(d),
+    entries: [{ originalPath: 'src/a.txt', quarantinedPath: `.finalizzze/quarantine/${runId}/src/a.txt`, sha256: 'a'.repeat(64), state: 'moved' }],
+  };
+  assert.deepEqual(validateManifest(m, { repoRoot: d, runId }), { ok: true, errors: [] });
+  const bad = (mut) => { const c = JSON.parse(JSON.stringify(m)); mut(c); return validateManifest(c, { repoRoot: d, runId }); };
+  assert.equal(bad((c) => { c.schema = 2; }).ok, false);
+  assert.equal(bad((c) => { c.runId = '../../x'; }).ok, false);
+  assert.equal(bad((c) => { c.repoRoot = join(d, 'elsewhere'); }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].originalPath = '../outside.txt'; }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].originalPath = '/abs/outside.txt'; }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].originalPath = '.git/config'; }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].originalPath = '.finalizzze/state.json'; }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].originalPath = 'a//b.txt'; }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].originalPath = './a.txt'; }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].quarantinedPath = '.finalizzze/quarantine/other/src/a.txt'; }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].sha256 = 'xyz'; }).ok, false);
+  assert.equal(bad((c) => { c.entries[0].state = 'lost'; }).ok, false);
+  assert.equal(bad((c) => { c.entries.push({ ...c.entries[0] }); }).ok, false);
+  assert.equal(validateManifest(null).ok, false);
+  assert.equal(validateManifest({}).ok, false);
+  assert.ok(RUN_ID_RE.test(runId));
+  assert.ok(!RUN_ID_RE.test('../../x'));
+});
+
+test('a forged manifest cannot drive restore/purge/verify/reconcile outside the repo', () => {
+  const s = forgeSetup((m) => { m.entries[0].originalPath = '../outside.txt'; });
+
+  let r = run(s.repo, 'restore', '--all', '--force', '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assertSentinel(s.outside);
+
+  r = run(s.repo, 'verify', '--json');
+  assert.equal(r.status, 1);
+  assert.match(JSON.parse(r.stdout).issues.map((i) => i.problem).join('; '), /invalid manifest/);
+
+  r = run(s.repo, 'reconcile', '--run', s.runId, '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assertSentinel(s.outside);
+
+  r = run(s.repo, 'purge', '--run', s.runId, '--yes', '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assert.ok(existsSync(join(s.repo, '.finalizzze/quarantine', s.runId)), 'the run is not purged');
+  assertSentinel(s.outside);
+});
+
+test('a forged absolute originalPath is refused on restore', () => {
+  const s = forgeSetup((m, { outside }) => { m.entries[0].originalPath = outside; });
+  const r = run(s.repo, 'restore', '--all', '--force', '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assertSentinel(s.outside);
+});
+
+test('a manifest whose runId or repoRoot does not match is refused on restore', () => {
+  let s = forgeSetup((m) => { m.runId = '2099-01-01T00-00-00-dead'; });
+  let r = run(s.repo, 'restore', '--all', '--force', '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assertSentinel(s.outside);
+
+  s = forgeSetup((m, { base }) => { m.repoRoot = base; });
+  r = run(s.repo, 'restore', '--all', '--force', '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assertSentinel(s.outside);
+});
+
+test('a traversing --run is refused before any manifest is read', () => {
+  const s = forgeSetup((m) => { m.entries[0].originalPath = '../outside.txt'; });
+  mkdirSync(join(s.repo, 'x'), { recursive: true });
+  writeFileSync(join(s.repo, 'x', 'manifest.json'), readFileSync(s.manifestPath, 'utf8'));
+  const r = run(s.repo, 'restore', '--run', '../../x', '--all', '--force', '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assertSentinel(s.outside);
+});
+
+test('restore refuses a destination reached through a symlinked directory', () => {
+  const base = tmp();
+  const repo = join(base, 'repo');
+  const outsideDir = join(base, 'outside-dir');
+  mkdirSync(join(repo, 'realdir'), { recursive: true });
+  mkdirSync(outsideDir, { recursive: true });
+  writeFileSync(join(repo, 'realdir/outside.txt'), 'evil payload\n');
+  writeFileSync(join(outsideDir, 'outside.txt'), 'sentinel\n');
+  const first = JSON.parse(run(repo, 'move', 'realdir/outside.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  symlinkSync(outsideDir, join(repo, 'linkdir'));
+
+  const mpath = join(repo, first.manifestPath);
+  const m = JSON.parse(readFileSync(mpath, 'utf8'));
+  m.entries[0].originalPath = 'linkdir/outside.txt';
+  m.entries[0].quarantinedPath = `.finalizzze/quarantine/${first.runId}/linkdir/outside.txt`;
+  writeFileSync(mpath, JSON.stringify(m, null, 2));
+  mkdirSync(join(repo, `.finalizzze/quarantine/${first.runId}/linkdir`), { recursive: true });
+  renameSync(join(repo, `.finalizzze/quarantine/${first.runId}/realdir/outside.txt`), join(repo, m.entries[0].quarantinedPath));
+
+  const r = run(repo, 'restore', '--all', '--force', '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assert.equal(readFileSync(join(outsideDir, 'outside.txt'), 'utf8'), 'sentinel\n');
+});
+
+test('move into an existing forged run is refused before writing anything', () => {
+  const s = forgeSetup((m, { base }) => { m.repoRoot = base; });
+  const before = readFileSync(s.manifestPath, 'utf8');
+  writeFileSync(join(s.repo, 'c.txt'), 'c');
+  const r = run(s.repo, 'move', 'c.txt', '--reason', 'r', '--phase', 'clean', '--run', s.runId, '--json');
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assert.equal(readFileSync(join(s.repo, 'c.txt'), 'utf8'), 'c');
+  assert.equal(readFileSync(s.manifestPath, 'utf8'), before, 'the manifest is untouched');
+});
+
+test('list does not crash on a manifest without sha256 and reports it invalid', () => {
+  const s = forgeSetup((m) => { delete m.entries[0].sha256; });
+  const r = run(s.repo, 'list', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.runs.length, 0);
+  assert.equal(out.invalid.length, 1);
+  assert.match(out.invalid[0].errors.join('; '), /sha256/);
+});
+
+test('restore --force replaces a symlink itself, never its target', () => {
+  const base = tmp();
+  const repo = join(base, 'repo');
+  mkdirSync(repo, { recursive: true });
+  const outside = join(base, 'outside.txt');
+  writeFileSync(outside, 'sentinel\n');
+  writeFileSync(join(repo, 'a.txt'), 'original a\n');
+  const first = JSON.parse(run(repo, 'move', 'a.txt', '--reason', 'r', '--phase', 'clean', '--json').stdout);
+  symlinkSync(outside, join(repo, 'a.txt'));
+
+  const r = run(repo, 'restore', 'a.txt', '--run', first.runId, '--force', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  assertSentinel(outside);
+  assert.ok(!lstatSync(join(repo, 'a.txt')).isSymbolicLink(), 'the link was replaced, not followed');
+  assert.equal(readFileSync(join(repo, 'a.txt'), 'utf8'), 'original a\n');
 });

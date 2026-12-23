@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.js';
 import { compareRecords } from './checks.js';
 import { computeVerdict } from './verdict.js';
+import { validateManifest } from './quarantine.js';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 
@@ -32,12 +33,18 @@ function gitInfo(dir) {
 function quarantineSummary(dir) {
   const qdir = join(dir, 'quarantine');
   if (!existsSync(qdir)) return [];
+  const root = resolve(dir, '..');
   const runs = [];
   for (const id of readdirSync(qdir)) {
     if (!RUN_ID_RE.test(id) || !statSync(join(qdir, id)).isDirectory()) continue;
     const m = readJson(join(qdir, id, 'manifest.json'));
     if (!m) {
       runs.push({ runId: id, entries: 0, error: 'manifest unreadable' });
+      continue;
+    }
+    const v = validateManifest(m, { repoRoot: root, runId: id });
+    if (!v.ok) {
+      runs.push({ runId: id, entries: 0, error: `invalid manifest: ${v.errors.join('; ')}` });
       continue;
     }
     const count = (disposition) => m.entries.filter((e) => e.disposition === disposition).length;

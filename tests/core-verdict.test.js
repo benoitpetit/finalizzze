@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -119,6 +119,22 @@ test('a tampered quarantine blocks the verdict', () => {
   assert.equal(q.status, 0, q.stderr);
   const moved = JSON.parse(q.stdout);
   appendFileSync(join(d, moved.entries[0].quarantinedPath), 'x');
+  cleanGreen(join(d, '.finalizzze'));
+  const v = computeVerdict({ dir: join(d, '.finalizzze') });
+  assert.equal(v.status, 'BLOCKED');
+  assert.equal(v.evidence.quarantine, 'issues');
+});
+
+test('a forged quarantine manifest blocks the verdict', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a.txt'), 'a');
+  const q = spawnSync(process.execPath, [CLI, 'quarantine', 'move', 'a.txt', '--reason', 'r', '--phase', 'clean', '--json'], { cwd: d, encoding: 'utf8' });
+  assert.equal(q.status, 0, q.stderr);
+  const moved = JSON.parse(q.stdout);
+  const mpath = join(d, moved.manifestPath);
+  const m = JSON.parse(readFileSync(mpath, 'utf8'));
+  m.entries[0].originalPath = '../outside.txt';
+  writeFileSync(mpath, JSON.stringify(m, null, 2));
   cleanGreen(join(d, '.finalizzze'));
   const v = computeVerdict({ dir: join(d, '.finalizzze') });
   assert.equal(v.status, 'BLOCKED');

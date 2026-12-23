@@ -55,6 +55,30 @@ test('report on an empty evidence directory is honest about missing data', () =>
   assert.equal(rep.secrets, null);
 });
 
+test('report flags a forged quarantine manifest as invalid', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'a.txt'), 'a');
+  const q = spawnSync(process.execPath, [CLI, 'quarantine', 'move', 'a.txt', '--reason', 'r', '--phase', 'clean', '--json'], { cwd: d, encoding: 'utf8' });
+  assert.equal(q.status, 0, q.stderr);
+  const moved = JSON.parse(q.stdout);
+  const mpath = join(d, moved.manifestPath);
+  const m = JSON.parse(readFileSync(mpath, 'utf8'));
+  m.entries[0].originalPath = '../outside.txt';
+  writeFileSync(mpath, JSON.stringify(m, null, 2));
+
+  const ev = join(d, '.finalizzze');
+  write(ev, 'checks-current.json', { schema: 1, commands: [cmd()] });
+  write(ev, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
+  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], history: { truncated: false, findings: [] } });
+
+  const r = spawnSync(process.execPath, [CLI, 'report', '--from', ev, '--json'], { cwd: d, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const rep = JSON.parse(r.stdout);
+  assert.equal(rep.verdict.status, 'BLOCKED');
+  assert.equal(rep.quarantine.runs.length, 1);
+  assert.match(rep.quarantine.runs[0].error ?? '', /^invalid manifest:/);
+});
+
 test('report reads the repo of --from, not the invocation directory', () => {
   const d = tmp();
   // cwd is this git repository, but --from points elsewhere: no git there.

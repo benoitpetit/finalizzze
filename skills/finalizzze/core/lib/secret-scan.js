@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PATTERNS } from './secret-patterns.js';
 import { parseArgs } from './args.js';
-import { readConfigFile } from './config.js';
+import { loadConfigStrict } from './config.js';
 import { globToRegExp } from './glob.js';
 
 // Tool scratch directories and vendored trees are never scanned.
@@ -377,8 +377,13 @@ export function run(argv, io) {
     return 2;
   }
 
+  const { config, error: configError } = loadConfigStrict(join(root, 'finalizzze.config.json'));
+  if (configError) {
+    io.err(`secret-scan: ${configError}`);
+    return 2;
+  }
   const tree = scanTreeWithTools(root, {
-    exclude: [...(parsed.flags.exclude ?? []), ...(readConfigFile(join(root, 'finalizzze.config.json')).config?.ignorePaths ?? [])],
+    exclude: [...(parsed.flags.exclude ?? []), ...(config?.ignorePaths ?? [])],
   });
   let history = null;
   if (parsed.flags.history) {

@@ -9,6 +9,7 @@ import { parseArgs } from './args.js';
 import { compareRecords } from './checks.js';
 import { computeVerdict } from './verdict.js';
 import { validateManifest } from './quarantine.js';
+import { PROFILES, loadConfigStrict, resolveProfile } from './config.js';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 
@@ -53,8 +54,9 @@ function quarantineSummary(dir) {
   return runs.sort((a, b) => a.runId.localeCompare(b.runId));
 }
 
-export function buildReport({ dir = '.finalizzze', profile = 'standard' } = {}) {
-  const verdict = computeVerdict({ dir, profile });
+export function buildReport({ dir = '.finalizzze', profile, config = null } = {}) {
+  const effectiveProfile = resolveProfile(profile, config);
+  const verdict = computeVerdict({ dir, profile: effectiveProfile, config });
 
   const baseline = readJson(join(dir, 'checks-baseline.json'));
   const current = readJson(join(dir, 'checks-current.json'));
@@ -78,6 +80,11 @@ export function buildReport({ dir = '.finalizzze', profile = 'standard' } = {}) 
   return {
     schema: 1,
     generatedAt: new Date().toISOString(),
+    config: {
+      profile: effectiveProfile,
+      ignorePaths: config?.ignorePaths ?? [],
+      protectedPaths: config?.protectedPaths ?? [],
+    },
     repo: gitInfo(dir),
     verdict,
     checks,
@@ -110,7 +117,19 @@ export function run(argv, io) {
     io.err(`report: ${e.message}`);
     return 2;
   }
-  const rep = buildReport({ dir: parsed.flags.from ?? '.finalizzze', profile: parsed.flags.profile ?? 'standard' });
+  const dir = parsed.flags.from ?? '.finalizzze';
+  const repoRoot = resolve(dir, '..');
+  const { config, error } = loadConfigStrict(join(repoRoot, 'finalizzze.config.json'));
+  if (error) {
+    io.err(`report: ${error}`);
+    return 2;
+  }
+  const profile = resolveProfile(parsed.flags.profile, config);
+  if (!PROFILES.includes(profile)) {
+    io.err(`report: unknown profile: ${profile} (expected ${PROFILES.join(', ')})`);
+    return 2;
+  }
+  const rep = buildReport({ dir, profile, config });
 
   if (parsed.flags['json-out']) {
     const target = parsed.flags['json-out'];

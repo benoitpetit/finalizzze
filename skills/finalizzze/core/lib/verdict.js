@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from './args.js';
 import { compareRecords } from './checks.js';
 import { hashPath, hasSymlinkParent, validateManifest } from './quarantine.js';
-import { PROFILES, readConfigFile } from './config.js';
+import { PROFILES, loadConfigStrict, resolveProfile } from './config.js';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 const RANK = { BLOCKED: 0, UNVERIFIED: 1, NO_REGRESSION: 2, READY: 3 };
@@ -64,7 +64,37 @@ function quarantineEvidence(dir) {
   return { status: 'verified', hard: [], reasons: [] };
 }
 
-export function computeVerdict({ dir = '.finalizzze', profile = 'standard' } = {}) {
+const AZ_STATUSES = new Set(['pass', 'fail', 'missing', 'ignored', 'unverified']);
+
+function validEvidenceItems(items) {
+  return Array.isArray(items) && items.length > 0 && items.every((it) => it && typeof it.name === 'string' && AZ_STATUSES.has(it.status));
+}
+
+// Strict profile: the A-Z audit (initial and final) and the release checks are
+// structured evidence, not a claim. Anything missing, malformed or not "pass"
+// keeps the verdict at UNVERIFIED.
+function strictEvidenceIssues(dir) {
+  const issues = [];
+  const az = readJson(join(dir, 'audit-az.json'));
+  if (!az || az.schema !== 1 || !az.initial || !az.final || !validEvidenceItems(az.initial.items) || !validEvidenceItems(az.final.items)) {
+    issues.push('A-Z audit evidence missing or invalid (audit-az.json)');
+  } else {
+    const notPass = az.final.items.filter((it) => it.status !== 'pass');
+    if (notPass.length) issues.push(`A-Z final audit: ${notPass.map((it) => `${it.name}=${it.status}`).join(', ')}`);
+  }
+  const release = readJson(join(dir, 'release.json'));
+  if (!release || release.schema !== 1 || !validEvidenceItems(release.items)) {
+    issues.push('release check evidence missing or invalid (release.json)');
+  } else {
+    const notPass = release.items.filter((it) => it.status !== 'pass');
+    if (notPass.length) issues.push(`release checks: ${notPass.map((it) => `${it.name}=${it.status}`).join(', ')}`);
+  }
+  return issues;
+}
+
+const BROAD_EXCLUSIONS = new Set(['**', '*', '**/*', '.', '', '/', './']);
+
+export function computeVerdict({ dir = '.finalizzze', profile = 'standard', config = null } = {}) {
   const reasons = [];
   const statuses = [];
   const evidence = { checks: 'missing', secretsTree: 'missing', secretsHistory: 'missing', quarantine: 'none' };
@@ -155,6 +185,18 @@ export function computeVerdict({ dir = '.finalizzze', profile = 'standard' } = {
   statuses.push(...q.hard);
   reasons.push(...q.reasons);
 
+  if (config && Array.isArray(config.ignorePaths) && config.ignorePaths.some((p) => BROAD_EXCLUSIONS.has(String(p).trim()))) {
+    statuses.push('UNVERIFIED');
+    reasons.push('ignorePaths is too broad to certify: an audit exclusion hides required checks');
+  }
+  if (profile === 'strict') {
+    const issues = strictEvidenceIssues(dir);
+    if (issues.length) {
+      statuses.push('UNVERIFIED');
+      reasons.push(...issues);
+    }
+  }
+
   let rank = statuses.length ? Math.min(...statuses.map((s) => RANK[s])) : RANK.READY;
   if (profile === 'quick') rank = Math.min(rank, RANK.NO_REGRESSION);
 
@@ -169,13 +211,19 @@ export function run(argv, io) {
     io.err(`verdict: ${e.message}`);
     return 2;
   }
-  const { config } = readConfigFile(join(process.cwd(), 'finalizzze.config.json'));
-  const profile = parsed.flags.profile ?? config?.profile ?? 'standard';
+  const dir = parsed.flags.from ?? '.finalizzze';
+  const repoRoot = resolve(dir, '..');
+  const { config, error } = loadConfigStrict(join(repoRoot, 'finalizzze.config.json'));
+  if (error) {
+    io.err(`verdict: ${error}`);
+    return 2;
+  }
+  const profile = resolveProfile(parsed.flags.profile, config);
   if (!PROFILES.includes(profile)) {
     io.err(`verdict: unknown profile: ${profile} (expected ${PROFILES.join(', ')})`);
     return 2;
   }
-  const result = computeVerdict({ dir: parsed.flags.from ?? '.finalizzze', profile });
+  const result = computeVerdict({ dir, profile, config });
   if (parsed.flags.json) {
     io.json(result);
   } else {

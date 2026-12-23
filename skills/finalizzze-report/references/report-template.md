@@ -86,6 +86,6 @@ Fill every section, even with "nothing found" - an empty section is a silent lie
 
 Precedence when several apply: BLOCKED > UNVERIFIED > NO_REGRESSION > READY.
 
-Profile caps: quick can never exceed NO_REGRESSION; standard and strict can reach READY (which always requires the history scan); strict additionally requires the release checks.
+Profile caps: quick can never exceed NO_REGRESSION; standard and strict can reach READY (which always requires the history scan); strict additionally requires the structured A-Z audit evidence (`audit-az.json`, every final item `pass`) and the release checks (`release.json`, every item `pass`), otherwise it stays UNVERIFIED. A broad `ignorePaths` exclusion (`**`, `*`, `**/*`, `.`, empty) also keeps the verdict at UNVERIFIED.
 
 The core computes a verdict from the machine evidence (it is what `FINALIZZZE-REPORT.json` records). The agent may lower it with a written reason - a test that proves nothing, a check that cannot run - and never raise it: the Verdict line carries the final (lowest) verdict and says which one the core computed.

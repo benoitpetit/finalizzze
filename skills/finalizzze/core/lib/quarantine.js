@@ -6,7 +6,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, re
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.js';
-import { readConfigFile } from './config.js';
+import { loadConfigStrict } from './config.js';
 import { globToRegExp } from './glob.js';
 
 const QROOT = '.finalizzze/quarantine';
@@ -264,6 +264,11 @@ function move(paths, flags, io) {
     return 2;
   }
   const root = rootDir();
+  const { config, error: configError } = loadConfigStrict(join(root, 'finalizzze.config.json'));
+  if (configError) {
+    io.err(`quarantine move: ${configError}`);
+    return 2;
+  }
   const runId = flags.run ?? newRunId();
   let manifest = null;
   if (flags.run) {
@@ -283,7 +288,7 @@ function move(paths, flags, io) {
     warnIfNotIgnored(io);
   }
 
-  const protectedRes = (readConfigFile(join(root, 'finalizzze.config.json')).config?.protectedPaths ?? []).map(globToRegExp);
+  const protectedRes = (config?.protectedPaths ?? []).map(globToRegExp);
 
   const moved = [];
   for (const given of paths) {

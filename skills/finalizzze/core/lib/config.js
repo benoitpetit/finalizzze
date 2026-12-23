@@ -24,6 +24,26 @@ export function readConfigFile(path) {
   }
 }
 
+// Strict loading for the commands that act on the config: an invalid file is
+// an error (exit 2 before any action), never silently replaced by defaults.
+export function loadConfigStrict(path) {
+  if (!path || !existsSync(path)) return { config: null, error: null };
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    return { config: null, error: `invalid JSON in ${path}: ${e.message}` };
+  }
+  const { errors } = validateConfig(raw);
+  if (errors.length) return { config: null, error: `invalid config in ${path}: ${errors.join('; ')}` };
+  return { config: raw, error: null };
+}
+
+// Single profile resolution: CLI flag > config file > default.
+export function resolveProfile(explicit, config) {
+  return explicit ?? config?.profile ?? 'standard';
+}
+
 export function validateConfig(cfg) {
   const errors = [];
   const warnings = [];

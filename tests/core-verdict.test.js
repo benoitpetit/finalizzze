@@ -51,6 +51,14 @@ test('READY requires the history scan in every profile', () => {
 
   write(d, 'secrets.json', secrets({ history: hist() }));
   assert.equal(computeVerdict({ dir: d }).status, 'READY');
+  assert.equal(computeVerdict({ dir: d, profile: 'strict' }).status, 'UNVERIFIED', 'strict needs its own evidence');
+
+  write(d, 'audit-az.json', {
+    schema: 1,
+    initial: { at: 't', items: [{ name: 'tree', status: 'pass' }] },
+    final: { at: 't', items: [{ name: 'tree', status: 'pass' }] },
+  });
+  write(d, 'release.json', { schema: 1, at: 't', items: [{ name: 'pack', status: 'pass' }] });
   assert.equal(computeVerdict({ dir: d, profile: 'strict' }).status, 'READY');
 });
 

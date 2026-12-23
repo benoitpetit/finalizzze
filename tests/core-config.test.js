@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -84,7 +84,7 @@ test('config: license is validated and a CLI flag beats the config profile', () 
   write(ev, 'checks-current.json', { schema: 1, commands: [cmd()] });
   write(ev, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
   write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, findings: [], coverage: 'complete', history: { truncated: false, findings: [], coverage: 'complete' } });
-  r = cli(d, 'verdict', '--from', '.finalizzze', '--profile', 'strict', '--json');
+  r = cli(d, 'verdict', '--from', '.finalizzze', '--profile', 'standard', '--json');
   assert.equal(JSON.parse(r.stdout).status, 'READY', 'the CLI profile beats the config one');
 });
 
@@ -94,4 +94,100 @@ test('config show surfaces an unreadable config file', () => {
   const r = cli(d, 'config', 'show', '--json');
   assert.equal(r.status, 2);
   assert.match(r.stderr, /invalid JSON/);
+});
+
+const greenEvidence = (d) => {
+  const ev = join(d, '.finalizzze');
+  write(ev, 'checks-current.json', { schema: 1, commands: [cmd()] });
+  write(ev, 'checks-baseline.json', { schema: 1, commands: [cmd()] });
+  write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, coverage: 'complete', findings: [], history: { truncated: false, findings: [], coverage: 'complete' } });
+  return ev;
+};
+const azEvidence = (finalStatus = 'pass', initialStatus = 'pass') => ({
+  schema: 1,
+  initial: { at: '2026-12-23T00:00:00Z', items: [{ name: 'tree', status: initialStatus }] },
+  final: { at: '2026-12-23T01:00:00Z', items: [{ name: 'tree', status: finalStatus }] },
+});
+const releaseEvidence = (status = 'pass') => ({ schema: 1, at: '2026-12-23T01:00:00Z', items: [{ name: 'npm pack', status }] });
+
+test('verdict and report resolve the config profile identically (quick)', () => {
+  const d = tmp();
+  greenEvidence(d);
+  write(d, 'finalizzze.config.json', { profile: 'quick' });
+  const v = cli(d, 'verdict', '--from', '.finalizzze', '--json');
+  const rep = cli(d, 'report', '--from', '.finalizzze', '--json');
+  assert.equal(v.status, 0, v.stderr);
+  assert.equal(rep.status, 0, rep.stderr);
+  assert.equal(JSON.parse(v.stdout).status, 'NO_REGRESSION');
+  assert.equal(JSON.parse(rep.stdout).verdict.status, 'NO_REGRESSION');
+
+  const v2 = cli(d, 'verdict', '--from', '.finalizzze', '--profile', 'standard', '--json');
+  assert.equal(JSON.parse(v2.stdout).status, 'READY');
+});
+
+test('strict requires structured A-Z and release evidence, standard ignores them', () => {
+  const d = tmp();
+  write(d, 'finalizzze.config.json', { profile: 'strict' });
+  greenEvidence(d);
+  let v = cli(d, 'verdict', '--json');
+  assert.equal(v.status, 0, v.stderr);
+  assert.equal(JSON.parse(v.stdout).status, 'UNVERIFIED');
+  assert.equal(JSON.parse(cli(d, 'report', '--json').stdout).verdict.status, 'UNVERIFIED');
+
+  const ev = join(d, '.finalizzze');
+  write(ev, 'audit-az.json', azEvidence());
+  write(ev, 'release.json', releaseEvidence());
+  v = cli(d, 'verdict', '--json');
+  assert.equal(JSON.parse(v.stdout).status, 'READY');
+  assert.equal(JSON.parse(cli(d, 'report', '--json').stdout).verdict.status, 'READY');
+
+  write(ev, 'audit-az.json', azEvidence('ignored'));
+  assert.equal(JSON.parse(cli(d, 'verdict', '--json').stdout).status, 'UNVERIFIED');
+  write(ev, 'audit-az.json', azEvidence('pass'));
+  write(ev, 'release.json', releaseEvidence('unverified'));
+  assert.equal(JSON.parse(cli(d, 'verdict', '--json').stdout).status, 'UNVERIFIED');
+
+  write(d, 'finalizzze.config.json', { profile: 'standard' });
+  write(ev, 'release.json', releaseEvidence('unverified'));
+  assert.equal(JSON.parse(cli(d, 'verdict', '--json').stdout).status, 'READY');
+});
+
+test('a structurally invalid config is rejected by verdict, report, secret-scan and quarantine move', () => {
+  const d = tmp();
+  greenEvidence(d);
+  write(d, 'finalizzze.config.json', { ignorePaths: 'src/**' });
+  let r = cli(d, 'verdict', '--json');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /invalid config/);
+  r = cli(d, 'report', '--json');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /invalid config/);
+  r = cli(d, 'secret-scan', '--path', d, '--json');
+  assert.equal(r.status, 2);
+  assert.equal(r.stdout, '');
+
+  writeFileSync(join(d, 'junk.log'), 'junk');
+  write(d, 'finalizzze.config.json', { protectedPaths: 'keep/**' });
+  r = cli(d, 'quarantine', 'move', 'junk.log', '--reason', 'r', '--phase', 'clean', '--json');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /invalid config/);
+  assert.ok(existsSync(join(d, 'junk.log')), 'the file was not moved');
+  assert.ok(!existsSync(join(d, '.finalizzze', 'quarantine')), 'no quarantine was written');
+});
+
+test('broad ignorePaths lower the verdict and config exclusions are reported', () => {
+  const d = tmp();
+  greenEvidence(d);
+  write(d, 'finalizzze.config.json', { ignorePaths: ['**'] });
+  const v = cli(d, 'verdict', '--json');
+  assert.equal(JSON.parse(v.stdout).status, 'UNVERIFIED');
+  const rep = JSON.parse(cli(d, 'report', '--json').stdout);
+  assert.equal(rep.verdict.status, 'UNVERIFIED');
+  assert.deepEqual(rep.config, { profile: 'standard', ignorePaths: ['**'], protectedPaths: [] });
+
+  write(d, 'finalizzze.config.json', { ignorePaths: ['fixtures/**'], protectedPaths: ['docs/adr/**'] });
+  const rep2 = JSON.parse(cli(d, 'report', '--json').stdout);
+  assert.equal(rep2.verdict.status, 'READY');
+  assert.deepEqual(rep2.config.ignorePaths, ['fixtures/**']);
+  assert.deepEqual(rep2.config.protectedPaths, ['docs/adr/**']);
 });

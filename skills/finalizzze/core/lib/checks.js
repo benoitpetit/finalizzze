@@ -7,11 +7,24 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from './args.js';
+import { PATTERNS } from './secret-patterns.js';
 
 const TAIL = 4000;
 const MAX_BUFFER = 64 * 1024 * 1024;
+const DEFAULT_TIMEOUT_MS = 120000;
+const TIMEOUT_EXIT_CODE = 124;
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+
+// What gets recorded is evidence, not a raw log: known high-confidence secret
+// values are replaced before any tail is stored.
+export function redactOutput(text) {
+  let out = text;
+  for (const p of PATTERNS) {
+    out = out.replace(new RegExp(p.source, 'g'), `[redacted:${p.name}]`);
+  }
+  return out;
+}
 
 // Parse the failing test names from the runners we know; unknown output simply
 // yields no names, and the comparison falls back to exit codes.
@@ -24,21 +37,25 @@ export function extractFailing(output) {
   return [...names];
 }
 
-function runCommand({ argv, command, cwd, shell }) {
+function runCommand({ argv, command, cwd, shell, timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const started = Date.now();
+  const options = { cwd: resolve(cwd), encoding: 'utf8', maxBuffer: MAX_BUFFER, timeout: timeoutMs };
   const r = shell
-    ? spawnSync(command, { cwd: resolve(cwd), encoding: 'utf8', shell: true, maxBuffer: MAX_BUFFER })
-    : spawnSync(argv[0], argv.slice(1), { cwd: resolve(cwd), encoding: 'utf8', maxBuffer: MAX_BUFFER });
+    ? spawnSync(command, { ...options, shell: true })
+    : spawnSync(argv[0], argv.slice(1), options);
   const durationMs = Date.now() - started;
+  const timedOut = Boolean(r.error && r.error.code === 'ETIMEDOUT');
   const output = `${r.stdout ?? ''}${r.stderr ?? ''}`;
-  const exitCode = r.status ?? (r.error ? 127 : 1);
+  const exitCode = timedOut ? TIMEOUT_EXIT_CODE : r.status ?? (r.error ? 127 : 1);
   return {
     command,
     cwd,
     exitCode,
     durationMs,
+    timedOut,
+    timeoutMs,
     outputSha256: sha256(output),
-    outputTail: output.slice(-TAIL),
+    outputTail: redactOutput(output).slice(-TAIL),
     failing: extractFailing(output),
   };
 }
@@ -121,13 +138,21 @@ function collectCommands(flags, rest, io) {
 export function run(argv, io) {
   let parsed;
   try {
-    parsed = parseArgs(argv, { boolean: ['json'], value: ['out', 'config', 'baseline', 'current'] });
+    parsed = parseArgs(argv, { boolean: ['json'], value: ['out', 'config', 'baseline', 'current', 'timeout'] });
   } catch (e) {
     io.err(`checks: ${e.message}`);
     return 2;
   }
   const [sub, ...rest] = parsed.positionals;
   const flags = parsed.flags;
+  let timeoutMs = DEFAULT_TIMEOUT_MS;
+  if (flags.timeout !== undefined) {
+    timeoutMs = Number(flags.timeout);
+    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+      io.err(`checks: --timeout must be a positive integer in milliseconds: ${flags.timeout}`);
+      return 2;
+    }
+  }
 
   if (sub === 'run') {
     const commands = collectCommands(flags, parsed.rest, io);
@@ -135,12 +160,12 @@ export function run(argv, io) {
       io.err('checks run: give a command after -- or a --config file');
       return 2;
     }
-    const record = { schema: 1, commands: commands.map((c) => runCommand(c)) };
+    const record = { schema: 1, commands: commands.map((c) => runCommand({ ...c, timeoutMs })) };
     if (flags.out) writeJson(flags.out, record);
     if (flags.json) io.json(record);
     else {
-      for (const c of record.commands) io.out(`exit ${c.exitCode}  ${c.durationMs}ms  ${c.outputSha256.slice(0, 12)}  ${c.command}`);
-      io.out(`${record.commands.length} command(s) recorded${flags.out ? ` in ${flags.out}` : ''}`);
+      for (const c of record.commands) io.out(`exit ${c.exitCode}  ${c.durationMs}ms  ${c.outputSha256.slice(0, 12)}  ${c.command}${c.timedOut ? '  (timed out)' : ''}`);
+      io.out(`${record.commands.length} command(s) recorded${flags.out ? ` in ${flags.out}` : ''} — execution recorded, not a test certification: the verdict is the gate`);
     }
     return 0;
   }

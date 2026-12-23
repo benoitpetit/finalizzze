@@ -52,7 +52,7 @@ Run the project's existing checks, as the stack provides them (`npm test`, `pyte
 
 That is the Baseline. It is frozen for the whole run: the final state must either be green, or have no more failures than the Baseline. Never repair the Baseline silently, and never present a pre-existing failure as a new one.
 
-Record it with the core when available: `node <finalizzze-skill-dir>/core/cli.js checks run -- <command...> --out .finalizzze/checks-baseline.json`.
+Record it with the core when available: `node <finalizzze-skill-dir>/core/cli.js checks run --out .finalizzze/checks-baseline.json -- <command...>`. Core options always go before `--`; everything after it is the child command. `checks run` only records an execution (it exits 0); the verdict is the certification gate. Use the same form with `--out .finalizzze/checks-current.json` after the last change.
 
 ## Secrets scan
 

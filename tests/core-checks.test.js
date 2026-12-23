@@ -153,3 +153,50 @@ test('monorepo components run in their own cwd, never averaged', () => {
   assert.equal(rec.commands[1].cwd, join(root, 'services/api'));
   assert.equal(rec.commands[1].exitCode, 3);
 });
+
+test('checks run --timeout stops a hanging command and marks it timed-out', () => {
+  const out = join(tmp(), 'run.json');
+  const started = Date.now();
+  const r = run('run', '--out', out, '--timeout', '300', '--json', '--', process.execPath, '-e', 'setTimeout(() => {}, 60000)');
+  const elapsed = Date.now() - started;
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(elapsed < 15000, `took ${elapsed}ms`);
+  const rec = JSON.parse(readFileSync(out, 'utf8'));
+  const c = rec.commands[0];
+  assert.equal(c.timedOut, true);
+  assert.equal(c.timeoutMs, 300);
+  assert.equal(c.exitCode, 124);
+});
+
+test('checks run validates --timeout', () => {
+  assert.equal(run('run', '--timeout', 'abc', '--', 'node', '-e', '').status, 2);
+  assert.equal(run('run', '--timeout', '0', '--', 'node', '-e', '').status, 2);
+});
+
+test('checks run redacts secret values from the recorded evidence', () => {
+  const d = tmp();
+  const out = join(d, 'run.json');
+  const script = `console.log('ghp_' + 'a1B2c3D4'.repeat(5)); console.log('done');`;
+  const r = run('run', '--out', out, '--json', '--', process.execPath, '-e', script);
+  assert.equal(r.status, 0, r.stderr);
+  const fake = 'ghp_' + 'a1B2c3D4'.repeat(5);
+  const evidence = readFileSync(out, 'utf8');
+  assert.ok(!evidence.includes(fake), 'the raw token is not stored');
+  assert.ok(!r.stdout.includes(fake), 'the raw token is not printed');
+  const rec = JSON.parse(evidence);
+  assert.match(rec.commands[0].outputTail, /\[redacted:github-token\]/);
+  assert.equal(rec.commands[0].timedOut, false);
+});
+
+test('the documented checks run command writes the baseline', () => {
+  const doc = readFileSync(join(ROOT, 'skills/finalizzze-audit/SKILL.md'), 'utf8');
+  assert.match(doc, /checks run --out \.finalizzze\/checks-baseline\.json -- <command\.\.\.>/);
+  const d = tmp();
+  const r = spawnSync(process.execPath, [CLI, 'checks', 'run', '--out', '.finalizzze/checks-baseline.json', '--', process.execPath, '-e', 'process.exit(0)'], { cwd: d, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const rec = JSON.parse(readFileSync(join(d, '.finalizzze/checks-baseline.json'), 'utf8'));
+  assert.equal(rec.commands.length, 1);
+  assert.equal(rec.commands[0].exitCode, 0);
+  assert.match(r.stdout, /execution recorded/i);
+  assert.match(r.stdout, /verdict/i);
+});

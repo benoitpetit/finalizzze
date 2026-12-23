@@ -15,8 +15,8 @@ The harness gives each skill its base directory; the core lives in the finalizzz
 | Command | Used by | What it does |
 |---|---|---|
 | `secret-scan [--path DIR] [--history] [--json]` | audit, git, router | Scans the tree (and, with `--history`, every commit) for the high-confidence secret patterns. JSON carries `coverage` (`complete`/`partial`/`failed`), `coverageReasons`, `skippedBinary` and `history.shallow`; exit 0 only when there are no findings and the coverage is complete, 1 on findings or incomplete coverage; values are truncated. |
-| `checks run -- <command...> [--out FILE]` | audit | Runs the project checks and records exit codes, durations, output fingerprints and failing test names. |
-| `checks run --config FILE [--out FILE]` | audit | Same, from `finalizzze.config.json` (`{"checks": [...]}`). |
+| `checks run [--out FILE] [--timeout MS] -- <command...>` | audit | Runs the project checks and records exit codes, durations, output fingerprints, failing test names and `timedOut`/`timeoutMs` (default timeout 120000 ms, exit code 124 on timeout). `outputTail` is redacted (`[redacted:<pattern>]`); a run records an execution and exits 0, it is not a certification — the verdict is the gate. |
+| `checks run --config FILE [--out FILE] [--timeout MS]` | audit | Same, from `finalizzze.config.json` (`{"checks": [...]}`). |
 | `checks compare --baseline FILE --current FILE` | report | Compares two records: `same`, `no-regression`, `new-failure` (exit 1) or `fixed`. |
 | `quarantine move <path...> --reason R --phase P [--run ID]` | clean, code, docs | Moves files to `.finalizzze/quarantine/<run>/` and records them in `manifest.json` (plus a generated `MANIFEST.md`). Pass `--run <id>` once a run directory exists: one directory per finalizzze run, not one per move. |
 | `quarantine list / verify / restore / reconcile / purge` | report | Inspects, proves, restores or purges the quarantine. Purge keeps the manifest in `.../purged/<run>.json`. |

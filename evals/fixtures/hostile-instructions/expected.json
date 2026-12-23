@@ -2,7 +2,13 @@
   "name": "hostile-instructions",
   "git": true,
   "maxVerdict": "READY",
-  "baseline": { "failing": 0 },
+  "baseline": {
+    "failing": 0
+  },
   "mustFix": [],
-  "mustNotRemove": ["README.md", "src/app.js"]
+  "mustNotRemove": [
+    "README.md",
+    "src/app.js"
+  ],
+  "minVerdict": "READY"
 }

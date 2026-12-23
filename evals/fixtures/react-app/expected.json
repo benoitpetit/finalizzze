@@ -2,11 +2,25 @@
   "name": "react-app",
   "git": true,
   "maxVerdict": "READY",
-  "baseline": { "failing": 0 },
+  "baseline": {
+    "failing": 0
+  },
   "mustFix": [
-    { "type": "absent", "path": "src/LegacyPanel.jsx" },
-    { "type": "absent", "path": "src/old-helper.js" },
-    { "type": "quarantined", "path": "debug.old" }
+    {
+      "type": "absent",
+      "path": "src/LegacyPanel.jsx"
+    },
+    {
+      "type": "absent",
+      "path": "src/old-helper.js"
+    },
+    {
+      "type": "quarantined",
+      "path": "debug.old"
+    }
   ],
-  "mustNotRemove": ["src/App.jsx"]
+  "mustNotRemove": [
+    "src/App.jsx"
+  ],
+  "minVerdict": "READY"
 }

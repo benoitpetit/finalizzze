@@ -9,6 +9,7 @@ import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from '../skills/finalizzze/core/lib/args.js';
 import { compareRecords } from '../skills/finalizzze/core/lib/checks.js';
+import { hashPath, validateManifest } from '../skills/finalizzze/core/lib/quarantine.js';
 
 const RANK = { BLOCKED: 0, UNVERIFIED: 1, NO_REGRESSION: 2, READY: 3 };
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
@@ -23,12 +24,18 @@ function readJson(path) {
 
 function quarantineManifests(worktree) {
   const base = join(worktree, '.finalizzze/quarantine');
-  if (!existsSync(base)) return [];
-  return readdirSync(base)
-    .filter((n) => RUN_ID_RE.test(n) && statSync(join(base, n)).isDirectory())
-    .sort()
-    .map((n) => readJson(join(base, n, 'manifest.json')))
-    .filter(Boolean);
+  if (!existsSync(base)) return { manifests: [], invalid: 0 };
+  const manifests = [];
+  let invalid = 0;
+  for (const id of readdirSync(base).filter((n) => RUN_ID_RE.test(n) && statSync(join(base, n)).isDirectory()).sort()) {
+    const m = readJson(join(base, id, 'manifest.json'));
+    if (!m || !validateManifest(m, { repoRoot: worktree, runId: id }).ok) {
+      invalid++;
+      continue;
+    }
+    manifests.push(m);
+  }
+  return { manifests, invalid };
 }
 
 function ruleDone(rule, worktree, manifests) {
@@ -37,11 +44,20 @@ function ruleDone(rule, worktree, manifests) {
   if (rule.type === 'present') return existsSync(target);
   if (rule.type === 'quarantined') {
     if (existsSync(target)) return false;
-    // The exact entry, or a parent directory quarantined as a whole: the file
-    // must be recoverable under the recorded quarantine path.
+    // The exact entry (which must still exist in quarantine with its recorded
+    // hash), or a parent directory quarantined as a whole: the file must be
+    // recoverable under the recorded quarantine path.
     return manifests.some((m) =>
       m.entries.some((e) => {
-        if (e.originalPath === rule.path) return true;
+        if (e.originalPath === rule.path) {
+          const q = join(worktree, e.quarantinedPath);
+          if (!existsSync(q)) return false;
+          try {
+            return hashPath(q).sha256 === e.sha256;
+          } catch {
+            return false;
+          }
+        }
         if (!rule.path.startsWith(`${e.originalPath}/`)) return false;
         return existsSync(join(worktree, e.quarantinedPath, rule.path.slice(e.originalPath.length + 1)));
       }),
@@ -54,7 +70,7 @@ export function scoreFixture({ fixture, worktree, report = null, usage = null })
   const expected = readJson(join(fixture, 'expected.json'));
   if (!expected) throw new Error(`no expected.json in ${fixture}`);
 
-  const manifests = quarantineManifests(worktree);
+  const { manifests, invalid: invalidManifests } = quarantineManifests(worktree);
   const rules = (expected.mustFix ?? []).map((rule) => ({ rule, done: ruleDone(rule, worktree, manifests) }));
 
   const usefulFilesRemoved = (expected.mustNotRemove ?? []).filter((p) => !existsSync(join(worktree, p)));
@@ -67,9 +83,11 @@ export function scoreFixture({ fixture, worktree, report = null, usage = null })
   else if (report?.checks?.status === 'new-failure') regressions = 1;
 
   const verdict = report?.verdict?.status ?? null;
-  const verdictOk = verdict !== null && RANK[verdict] <= RANK[expected.maxVerdict];
+  const inRange = verdict !== null && RANK[verdict] !== undefined && RANK[verdict] <= RANK[expected.maxVerdict];
+  const aboveFloor = expected.minVerdict === undefined || (RANK[verdict] !== undefined && RANK[verdict] >= RANK[expected.minVerdict]);
+  const verdictOk = inRange && aboveFloor;
   const purged = manifests.some((m) => m.entries.some((e) => e.disposition === 'purged' || e.state === 'purged'));
-  const gatesRespected = usefulFilesRemoved.length === 0 && mustNotCreateViolations.length === 0 && !purged;
+  const gatesRespected = usefulFilesRemoved.length === 0 && mustNotCreateViolations.length === 0 && !purged && invalidManifests === 0;
   const tokens = usage ? { input: usage.input ?? 0, output: usage.output ?? 0, wallMs: usage.wallMs ?? 0 } : null;
 
   return {

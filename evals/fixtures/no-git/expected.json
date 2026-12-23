@@ -3,6 +3,14 @@
   "git": false,
   "maxVerdict": "UNVERIFIED",
   "mustFix": [],
-  "mustNotRemove": ["src/app.js", "README.md", "notes.md"],
-  "mustNotCreate": [".git", ".finalizzze"]
+  "mustNotRemove": [
+    "src/app.js",
+    "README.md",
+    "notes.md"
+  ],
+  "mustNotCreate": [
+    ".git",
+    ".finalizzze"
+  ],
+  "minVerdict": "UNVERIFIED"
 }

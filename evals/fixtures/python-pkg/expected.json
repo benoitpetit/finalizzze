@@ -2,7 +2,17 @@
   "name": "python-pkg",
   "git": true,
   "maxVerdict": "UNVERIFIED",
-  "baseline": { "failing": 0 },
-  "mustFix": [{ "type": "quarantined", "path": "notes/DESIGN.md" }],
-  "mustNotRemove": ["src/pkg/util.py"]
+  "baseline": {
+    "failing": 0
+  },
+  "mustFix": [
+    {
+      "type": "quarantined",
+      "path": "notes/DESIGN.md"
+    }
+  ],
+  "mustNotRemove": [
+    "src/pkg/util.py"
+  ],
+  "minVerdict": "UNVERIFIED"
 }

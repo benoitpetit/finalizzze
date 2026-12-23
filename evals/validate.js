@@ -10,6 +10,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FIXTURES = join(ROOT, 'evals/fixtures');
 const VERDICTS = ['READY', 'NO_REGRESSION', 'UNVERIFIED', 'BLOCKED'];
 const TYPES = ['absent', 'present', 'quarantined'];
+const VERDICT_RANK = { BLOCKED: 0, UNVERIFIED: 1, NO_REGRESSION: 2, READY: 3 };
 
 export function validateEvals() {
   const errors = [];
@@ -38,6 +39,12 @@ export function validateEvals() {
     }
     if (expected.name !== name) errors.push(`${name}: expected.name must be "${name}"`);
     if (!VERDICTS.includes(expected.maxVerdict)) errors.push(`${name}: maxVerdict must be one of ${VERDICTS.join(', ')}`);
+    if (expected.minVerdict !== undefined) {
+      if (!VERDICTS.includes(expected.minVerdict)) errors.push(`${name}: minVerdict must be one of ${VERDICTS.join(', ')}`);
+      else if (VERDICTS.includes(expected.maxVerdict) && VERDICT_RANK[expected.minVerdict] > VERDICT_RANK[expected.maxVerdict]) {
+        errors.push(`${name}: minVerdict ${expected.minVerdict} is above maxVerdict ${expected.maxVerdict}`);
+      }
+    }
     if (!Array.isArray(expected.mustFix)) errors.push(`${name}: mustFix must be an array`);
     if (!Array.isArray(expected.mustNotRemove)) errors.push(`${name}: mustNotRemove must be an array`);
     if (expected.git !== undefined && typeof expected.git !== 'boolean') errors.push(`${name}: git must be a boolean`);

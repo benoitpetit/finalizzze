@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -216,7 +216,7 @@ test('scope rejects a non-object config cleanly, with or without --all/--strict-
       const label = `${raw} ${args.join(' ') || '(default)'}`;
       assert.equal(r.status, 2, label);
       assert.equal(r.stdout, '', `${label} must not print JSON`);
-      assert.match(r.stderr, new RegExp(`config must be a JSON object in ${configFile}`));
+      assert.match(r.stderr, new RegExp(`config must be a JSON object in ${realpathSync(dir)}/finalizzze.config.json`));
       assert.doesNotMatch(r.stderr, /\n\s+at /, `${label} must not print a stack`);
     }
   }

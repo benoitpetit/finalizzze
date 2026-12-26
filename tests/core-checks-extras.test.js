@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -74,7 +74,7 @@ test('checks run supports components with their own cwd and component name', () 
   const rec = JSON.parse(readFileSync(out, 'utf8'));
   assert.equal(rec.commands.length, 2);
   assert.equal(rec.commands[0].component, 'packages/web');
-  assert.equal(rec.commands[0].cwd, join(dir, 'packages/web'));
+  assert.equal(realpathSync(rec.commands[0].cwd), realpathSync(join(dir, 'packages/web')));
   assert.equal(rec.commands[1].component, 'services/api');
   assert.equal(rec.commands[1].exitCode, 3);
 });

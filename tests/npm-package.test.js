@@ -30,7 +30,10 @@ test('the bin passes --bundle through without forcing --copy', () => {
 test('npm pack ships the skills, the core and the bin - never tests or evals', () => {
   const r = spawnSync('npm', ['pack', '--dry-run', '--json'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  const files = JSON.parse(r.stdout)[0].files.map((f) => f.path);
+  // npm 10 prints an array; npm 12+ prints an object keyed by package name.
+  const pack = JSON.parse(r.stdout);
+  const info = Array.isArray(pack) ? pack[0] : Object.values(pack)[0];
+  const files = info.files.map((f) => f.path);
   for (const expected of ['bin/finalizzze.js', 'skills/finalizzze/SKILL.md', 'skills/finalizzze/core/cli.js', 'skills/finalizzze/core/package.json', 'scripts/install.sh']) {
     assert.ok(files.includes(expected), `${expected} missing from the package`);
   }

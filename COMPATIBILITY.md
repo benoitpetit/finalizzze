@@ -28,3 +28,16 @@ Status legend: `not yet` - never checked by hand; `<client version> - YYYY-MM-DD
 | `openclaw` | not yet | |
 
 Claude Desktop / claude.ai installs by ZIP upload (`--bundle`), not through a skills directory: its loading is verified through the plugin upload UI, not this table.
+
+## skills.sh and the skills CLI
+
+Distribution uses the standard `skills/` layout, so `npx skills add benoitpetit/finalizzze` discovers every skill without an extra manifest.
+
+| Check | Command | Result |
+|---|---|---|
+| Discovery | `npx skills add benoitpetit/finalizzze -l` | 7/7 listed, 0 skipped |
+| Install | `npx skills add benoitpetit/finalizzze -g -y` | 7/7 installed into `~/.agents/skills`, 0 skipped |
+
+Verified 2026-12-26 with the skills CLI (latest). The skills.sh registry page is populated by install telemetry; a brand-new repository can 404 or show an empty list until the first installs are counted. That is indexing lag, not a skills defect - the CLI resolves the repository from GitHub directly.
+
+Before that verification, `finalizzze-git` was skipped: its frontmatter description contained an unquoted `: `, which is invalid YAML. It is quoted now, and `npm run validate` rejects the pattern so a skill cannot silently disappear again.

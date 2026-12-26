@@ -15,6 +15,10 @@ function notImplemented(name) {
 
 // Each command replaces its stub with `(argv, io) => import(...).then((m) => m.run(argv, io))`.
 const COMMANDS = {
+  'audit-az': (argv, io) => import('./lib/audit-az.js').then((m) => m.run(argv, io)),
+  'skills': (argv, io) => import('./lib/skills-lint.js').then((m) => m.run(argv, io)),
+  'docs': (argv, io) => import('./lib/docs-check.js').then((m) => m.run(argv, io)),
+  'scope': (argv, io) => import('./lib/scope.js').then((m) => m.run(argv, io)),
   'secret-scan': (argv, io) => import('./lib/secret-scan.js').then((m) => m.run(argv, io)),
   checks: (argv, io) => import('./lib/checks.js').then((m) => m.run(argv, io)),
   quarantine: (argv, io) => import('./lib/quarantine.js').then((m) => m.run(argv, io)),

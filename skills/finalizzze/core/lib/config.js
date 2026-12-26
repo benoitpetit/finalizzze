@@ -9,6 +9,7 @@ export const PROFILES = ['quick', 'standard', 'strict'];
 export const DEFAULT_CONFIG = {
   profile: 'standard',
   checks: [],
+  components: [],
   protectedPaths: [],
   ignorePaths: [],
   docsLanguage: null,
@@ -44,6 +45,16 @@ export function resolveProfile(explicit, config) {
   return explicit ?? config?.profile ?? 'standard';
 }
 
+// Validates a root string-array key (`ignorePaths`/`protectedPaths`) and
+// returns the error message or null. The one shape rule is shared so scope
+// rejects exactly what the rest of the core rejects, with the same text.
+export function validateStringArray(cfg, key) {
+  const value = cfg?.[key];
+  if (value === undefined) return null;
+  if (!Array.isArray(value) || value.some((v) => typeof v !== 'string')) return `${key} must be an array of strings`;
+  return null;
+}
+
 export function validateConfig(cfg) {
   const errors = [];
   const warnings = [];
@@ -70,9 +81,28 @@ export function validateConfig(cfg) {
     }
   }
   for (const key of ['protectedPaths', 'ignorePaths']) {
-    if (cfg[key] !== undefined && (!Array.isArray(cfg[key]) || cfg[key].some((v) => typeof v !== 'string'))) {
-      errors.push(`${key} must be an array of strings`);
-    }
+    const error = validateStringArray(cfg, key);
+    if (error) errors.push(error);
+  }
+  if (cfg.components !== undefined) {
+    if (!Array.isArray(cfg.components)) errors.push('components must be an array');
+    else cfg.components.forEach((item, i) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        errors.push(`components[${i}] must be an object`);
+        return;
+      }
+      if (typeof item.path !== 'string' || !item.path) errors.push(`components[${i}].path must be a non-empty string`);
+      if (item.checks !== undefined) {
+        if (!Array.isArray(item.checks)) errors.push(`components[${i}].checks must be an array`);
+        else item.checks.forEach((check, j) => {
+          const valid = typeof check === 'string' || (check && typeof check === 'object' && typeof check.command === 'string');
+          if (!valid) errors.push(`components[${i}].checks[${j}] must be a string or {command, cwd?}`);
+          else if (check.cwd !== undefined && typeof check.cwd !== 'string') {
+            errors.push(`components[${i}].checks[${j}].cwd must be a string`);
+          }
+        });
+      }
+    });
   }
   if (cfg.docsLanguage !== undefined && typeof cfg.docsLanguage !== 'string') {
     errors.push('docsLanguage must be a string');

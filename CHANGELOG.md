@@ -5,14 +5,47 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-26
+
 ### Fixed
 
 - `finalizzze-git` was skipped by the skills CLI/skills.sh because its frontmatter description contained an unquoted `: ` (invalid YAML). The description is quoted, and `scripts/validate-skills.js` now rejects that pattern instead of letting a skill disappear at install time.
 - `npm test` failed under npm 12+ (whose `npm pack --json` prints an object instead of an array); the package-contents test now accepts both shapes, so the Node 26 CI leg is green.
+- `verdict --strict` could accept extra final items or a shrunk inventory with stale names; it now refuses them through the same `audit-az` diff as `seal`.
+- README core paths (`core/cli.js`) pointed at the wrong location; they now use `skills/finalizzze/core/cli.js`.
+- `docs check` now accepts flags declared in `parseArgs` without the leading dashes (`--strict` vs `'strict'`) and searches nested CLI modules, instead of flagging valid commands.
+- `docs check` now validates `npm <script>` shorthand while skipping npm's own commands (`npm install` is ignored, `npm test` is checked).
+- `checks run --config` now runs root checks at the root in addition to component checks (components inherit root checks when they omit them) and rejects a non-array `checks` or a non-string component `cwd` instead of recording zero/crashing; `checks compare` reports a missing baseline check as `missing` (exit 1) and names the component on a new failure.
+- `docs check` ignores comments inside fenced code, knows `npm docs`/`npm create` (not `yank`), reports a missing/invalid package.json as a clean error, accepts a positional file, and warns on unknown `.finalizzze/` typos instead of exempting every path.
+- `scope` outside a git work tree now returns the whole tree (with `ignorePaths`, or `--all` bypassing them) instead of an empty incomplete scope.
 
 ### Added
 
 - README documents the skills CLI install path (`npx skills add benoitpetit/finalizzze`) and carries a skills.sh badge; COMPATIBILITY.md records the CLI verification (7/7 skills, 0 skipped).
+- `checks detect` / `checks run --detect` derive checks from manifests (npm scripts, Makefile test, pytest, go.mod, Cargo.toml) and record them with the repo HEAD/dirty state.
+- `checks baseline` and report baseline freshness: a baseline is fresh/stale from its recorded HEAD and dirty state, not just by presence.
+- Monorepo `components` support: per-component check cwd, component-aware compare keys, and a per-component summary in the machine report.
+- `scope` command for the quick profile: the file scope vs the repo base (or the whole tree with no base/`--all`), JSON for the skills.
+- `docs check`: relative links/images, `npm run <script>` names, flags documented for repo-local scripts, and path-like examples; `--strict` makes warnings fail.
+- `audit-az init/update/validate/seal`: the strict A-Z evidence is generated from `inventory.md` and `seal` refuses a non-pass or incomplete final phase; the strict verdict now requires coverage of every inventory line.
+- `audit-az --inventory FILE`: init/validate/seal can use a custom checklist, and the evidence stores a normalized fingerprint of it (reformat-only changes don't invalidate; added/changed items do). Changing the checklist after init makes validate/seal refuse until you re-run init/update. Old evidence without a fingerprint still seals.
+- `scope` honours root `ignorePaths` (config) and reports how many files were excluded; `--all` bypasses the exclusion and returns the whole tree.
+- `docs check` now understands `npm <script>` shorthand (not only `npm run <script>`), ignores npm's own commands, and flags unknown shorthands as docs typos.
+- `report init` creates a report skeleton with machine evidence (never overwrites); the machine report includes baseline freshness and component summaries.
+- `skills lint` core command (same rules as `scripts/validate-skills.js`), used by the installer before installing.
+- Tests for the new commands, component comparison, baseline freshness, report init/skeleton, scope, docs checks and skills lint.
+- `audit-az` identity model: the requirement text is the item name (`slug(requirement)`), area/order are presentation, duplicate requirement texts are refused, and `inventorySha256` is the sha256 of the sorted full requirement texts. Legacy evidence without a fingerprint seals by requirements multiset; evidence with a fingerprint needs a one-time re-init after the identity change.
+- `docs check` knows the npm command set (including `check`, `completion`, `dedupe`, `docs`, `create`, `fund`, `outdated`, `pkg`, `query`, `rm`, `subtree`, `un`, `v`, `workspaces`), ignores comments inside fenced code, reports a missing/invalid package.json cleanly, accepts a positional file, and warns on unknown `.finalizzze/` typos (known runtime files/quarantine are exempt); dash flags like `npm --version` are flags and links into `.finalizzze/` still error.
+- `scope` always reads/validates the config (even with `--all`), has a clean non-object error, `--strict-config`, and an explicit exhausted state (`complete:false`, exit 0) when `ignorePaths` excludes every file. Outside a git work tree the whole tree is in scope, and `--all` bypasses `ignorePaths`.
+
+### Changed
+
+- Strict `verdict` now requires the A-Z evidence to cover every inventory line, not only a well-formed item list.
+- Components accept `path`/`checks` only; `ignorePaths`/`protectedPaths` are documented as root-level (repo-wide scans/quarantine), not per component.
+- A stale baseline after new commits is documented as normal (the comparison uses recorded results); re-baseline when the toolchain/dependencies change, not for every commit.
+- The installer prefers the core `skills lint` when available, falling back to `scripts/validate-skills.js`.
+- README/config/core docs record the new commands, the quick scope, monorepo components and the strict audit-az sealing workflow.
+- Strict `verdict` now reuses the `audit-az` requirements gate: extra final items, missing/changed requirements, duplicate/non-canonical names, stale fingerprints and final items without a requirement text keep the verdict `UNVERIFIED`.
 
 ## [2.3.0] - 2026-12-23
 

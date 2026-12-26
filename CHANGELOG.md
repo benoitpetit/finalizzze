@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-26
+
+### Fixed
+
+- Repository history up to v2.4.1 was rewritten to drop a `Co-authored-by` trailer whose email GitHub maps to an unrelated GitHub account, which then appeared as a contributor; the v2.4.0 and v2.4.1 tags and releases were recreated from the cleaned history. Package contents are unchanged from v2.4.1 (which includes the test temp-directory cleanup).
+
+### Changed
+
+- CONTRIBUTING warns against `Co-authored-by` trailers whose email belongs to someone else (GitHub would attribute the commit to that account).
+
 ## [2.4.1] - 2026-12-26
 
 ### Fixed

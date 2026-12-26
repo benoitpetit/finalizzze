@@ -56,3 +56,4 @@ Small and logical, prefixed like `feat:`, `fix:`, `docs:`, `chore:`, `clean:`. O
 
 - Commit a secret (`.env`, tokens). The suite flags them; do the same.
 - Push to someone else's branch or rewrite shared history.
+- Add a `Co-authored-by` trailer whose email belongs to someone else: GitHub matches that email to a GitHub account and shows it as a contributor.

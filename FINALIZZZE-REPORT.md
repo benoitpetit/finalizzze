@@ -46,7 +46,7 @@ README: skills CLI install section (`npx skills add benoitpetit/finalizzze`, `-s
 
 ### Git
 
-Branch `finalizzze/2026-12-26`; six content commits plus this report and its machine-verification append. No push, tag or release. `.finalizzze/` stays ignored and holds only run evidence.
+Branch `finalizzze/2026-12-26`; six content commits plus this report and its machine-verification append. Merged into `main` locally on 2026-12-26 by fast-forward (8 commits); the local feature branch was removed. No push, tag or release. `.finalizzze/` stays ignored and holds only run evidence.
 
 ## Functional fixes
 
@@ -67,9 +67,12 @@ None. No file was moved, removed or quarantined; nothing needed disposition.
 
 - none.
 
+### Decided
+
+- Merge `finalizzze/2026-12-26` into `main`: done locally on 2026-12-26 (fast-forward, 8 commits). Nothing pushed.
+
 ### To decide
 
-- Merge `finalizzze/2026-12-26` into `main`? The branch is ready and green; the merge (or squash) is the user's call. Nothing was pushed.
 - Keep `FINALIZZZE-REPORT.md` in the public tree as audit evidence, or move it to `docs/`/delete it before the first public push? Recommendation: keep it on the branch and decide before the push; the npm package does not ship it.
 
 ## Pre-push checklist

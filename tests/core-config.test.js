@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildReport } from '../skills/finalizzze/core/lib/report.js';
+import { loadChecklist } from '../skills/finalizzze/core/lib/audit-az.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
@@ -51,6 +52,18 @@ test('config validate accepts a full valid config', () => {
   });
   const r = cli(d, 'config', 'validate');
   assert.equal(r.status, 0, r.stderr);
+});
+
+test('config validate rejects a component check with a non-string cwd', () => {
+  const d = tmp();
+  write(d, 'finalizzze.config.json', {
+    components: [{ path: 'packages/web', checks: [{ command: 'node -e ""', cwd: 5 }] }],
+  });
+  const r = cli(d, 'config', 'validate', '--json');
+  assert.equal(r.status, 2);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.ok, false);
+  assert.match(out.errors.join('\n'), /components\[0\]\.checks\[0\]\.cwd must be a string/);
 });
 
 test('verdict reads the profile from the config when --profile is absent', () => {
@@ -104,11 +117,14 @@ const greenEvidence = (d) => {
   write(ev, 'secrets.json', { schema: 1, ok: true, scanned: 1, skipped: 0, coverage: 'complete', findings: [], history: { truncated: false, findings: [], coverage: 'complete' } });
   return ev;
 };
-const azEvidence = (finalStatus = 'pass', initialStatus = 'pass') => ({
-  schema: 1,
-  initial: { at: '2026-12-23T00:00:00Z', items: [{ name: 'tree', status: initialStatus }] },
-  final: { at: '2026-12-23T01:00:00Z', items: [{ name: 'tree', status: finalStatus }] },
-});
+const azEvidence = (finalStatus = 'pass', initialStatus = 'pass') => {
+  const items = (status) => loadChecklist().map((i) => ({ name: i.name, area: i.area, requirement: i.requirement, status }));
+  return {
+    schema: 1,
+    initial: { at: '2026-12-23T00:00:00Z', items: items(initialStatus) },
+    final: { at: '2026-12-23T01:00:00Z', items: items(finalStatus) },
+  };
+};
 const releaseEvidence = (status = 'pass') => ({ schema: 1, at: '2026-12-23T01:00:00Z', items: [{ name: 'npm pack', status }] });
 
 test('verdict and report resolve the config profile identically (quick)', () => {
@@ -211,7 +227,7 @@ test('strict evidence without its mandatory timestamps stays UNVERIFIED', () => 
   write(ev, 'audit-az.json', azEvidence());
   delete (JSON.parse(readFileSync(join(ev, 'audit-az.json'), 'utf8'))).final;
   let az = JSON.parse(readFileSync(join(ev, 'audit-az.json'), 'utf8'));
-  az.final = { items: [{ name: 'tree', status: 'pass' }] };
+  az.final = { at: null, items: loadChecklist().map((i) => ({ name: i.name, area: i.area, requirement: i.requirement, status: 'pass' })) };
   write(ev, 'audit-az.json', az);
   assert.equal(JSON.parse(cli(d, 'verdict', '--json').stdout).status, 'UNVERIFIED', 'missing final.at');
 

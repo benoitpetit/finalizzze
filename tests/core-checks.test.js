@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -10,6 +10,7 @@ import { extractFailing } from '../skills/finalizzze/core/lib/checks.js';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const run = (...args) => spawnSync(process.execPath, [CLI, 'checks', ...args], { encoding: 'utf8' });
+const runIn = (cwd, ...args) => spawnSync(process.execPath, [CLI, 'checks', ...args], { cwd, encoding: 'utf8' });
 const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-checks-'));
 
 const cmd = (o = {}) => ({
@@ -107,9 +108,38 @@ test('checks compare: a Baseline command that was not rerun is missing, a curren
   assert.deepEqual(out.newFailures, [{ command: 'npm run build', name: '(exit code)' }]);
 
   const greenOnly = writeRecord([cmd({ command: 'npm run lint' })]);
-  const out2 = JSON.parse(run('compare', '--baseline', baseline, '--current', greenOnly, '--json').stdout);
-  assert.equal(out2.status, 'same');
+  const r2 = run('compare', '--baseline', baseline, '--current', greenOnly, '--json');
+  assert.equal(r2.status, 1);
+  const out2 = JSON.parse(r2.stdout);
+  assert.equal(out2.status, 'missing');
+  assert.ok(out2.missing.some((m) => m.command === 'npm test'));
   assert.equal(out2.changed.length, 1);
+});
+
+test('checks compare names the component in human output for missing and new failures', () => {
+  const baseline = writeRecord([
+    cmd({ command: 'npm test', cwd: 'packages/web', component: 'packages/web' }),
+    cmd({ command: 'npm run lint', cwd: 'services/api', component: 'services/api' }),
+  ]);
+  const current = writeRecord([
+    cmd({ command: 'npm test', cwd: 'packages/web', component: 'packages/web', exitCode: 1, failing: ['boom'] }),
+    cmd({ command: 'npm run build', cwd: 'services/api', component: 'services/api' }),
+  ]);
+  const r = run('compare', '--baseline', baseline, '--current', current);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /new: \[packages\/web\] npm test - boom/);
+  assert.match(r.stdout, /missing: \[services\/api[^\n]*npm run lint/);
+});
+
+test('checks compare refuses an empty baseline instead of reporting same', () => {
+  const base = writeRecord([]);
+  const cur = writeRecord([cmd()]);
+  const r = run('compare', '--baseline', base, '--current', cur, '--json');
+  assert.equal(r.status, 1);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.status, 'missing');
+  assert.equal(out.emptyBaseline, true);
+  assert.match(out.message, /no checks/i);
 });
 
 test('checks compare ignores output differences between two green runs', () => {
@@ -133,6 +163,52 @@ test('extractFailing reads the node spec reporter as well as TAP', () => {
   const spec = '✖ addition (1.3ms)\n\n✖ failing tests:\n\n✖ addition (1.3ms)\n';
   assert.deepEqual(extractFailing(spec), ['addition']);
   assert.deepEqual(extractFailing('not ok 1 - boom\n'), ['boom']);
+});
+
+test('checks compare names the component on a monorepo new failure', () => {
+  const baseline = writeRecord([cmd({ command: 'npm test', cwd: 'packages/web', component: 'packages/web' })]);
+  const current = writeRecord([cmd({ command: 'npm test', cwd: 'packages/web', component: 'packages/web', exitCode: 1, failing: ['boom'] })]);
+  const out = JSON.parse(run('compare', '--baseline', baseline, '--current', current, '--json').stdout);
+  assert.equal(out.status, 'new-failure');
+  assert.deepEqual(out.newFailures, [{ command: 'npm test', name: 'boom', component: 'packages/web' }]);
+});
+
+test('checks run --config runs root checks and component checks', () => {
+  const dir = tmp();
+  mkdirSync(join(dir, 'packages/web'), { recursive: true });
+  const cfg = join(dir, 'finalizzze.config.json');
+  writeFileSync(cfg, JSON.stringify({
+    checks: ['node -e "process.exit(0)"', 'node -e "process.exit(11)"'],
+    components: [{ path: 'packages/web', checks: ['node -e "process.exit(20)"'] }],
+  }));
+  const r = runIn(dir, 'run', '--config', cfg, '--json');
+  assert.equal(r.status, 0, r.stderr);
+  const rec = JSON.parse(r.stdout);
+  assert.equal(rec.commands.length, 3);
+  const rootOnly = rec.commands.find((c) => c.command.includes('process.exit(11)'));
+  assert.ok(rootOnly, 'root-only check disappeared');
+  assert.equal(rootOnly.cwd, '.');
+  assert.ok(rec.commands.some((c) => c.component === 'packages/web' && c.exitCode === 20));
+});
+
+test('checks run --config refuses a non-array checks instead of recording zero', () => {
+  const dir = tmp();
+  const cfg = join(dir, 'finalizzze.config.json');
+  writeFileSync(cfg, JSON.stringify({ checks: 'npm test' }));
+  const r = run('run', '--config', cfg, '--json');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /checks must be an array/);
+});
+
+test('checks run --config refuses a component check with a non-string cwd', () => {
+  const dir = tmp();
+  const cfg = join(dir, 'finalizzze.config.json');
+  writeFileSync(cfg, JSON.stringify({
+    components: [{ path: 'packages/web', checks: [{ command: 'node -e ""', cwd: 5 }] }],
+  }));
+  const r = run('run', '--config', cfg, '--json');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /components\[0\]\.checks\[0\]\.cwd must be a string/);
 });
 
 test('monorepo components run in their own cwd, never averaged', () => {

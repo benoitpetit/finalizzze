@@ -133,7 +133,7 @@ Install the skills, open your project, and ask your agent to finalize it ("final
 
 Each skill also works alone with a narrower mandate; the router is the normal entry point.
 
-With Node available, each phase runs the deterministic core shipped with the `finalizzze` skill (`core/cli.js`): secret scan, Baseline capture and comparison, transactional quarantine, verdict and machine report. The skills keep the judgment; the core produces the evidence (see `skills/finalizzze/references/core.md`). Without Node, the skills follow their manual procedure and say so in the report.
+With Node available, each phase runs the deterministic core shipped with the `finalizzze` skill (`skills/finalizzze/core/cli.js`): secret scan, Baseline capture and comparison, transactional quarantine, verdict and machine report. The skills keep the judgment; the core produces the evidence (see `skills/finalizzze/references/core.md`). The core also provides `checks run/compare/detect/baseline`, `audit-az init/update/validate/seal` (strict A-Z evidence), `docs check`, `scope` (quick mode), `report init`/`--json-out`/`--md-append` and `skills lint`. Without Node, the skills follow their manual procedure and say so in the report.
 
 ## How a run works
 
@@ -147,9 +147,9 @@ Ask your agent to finalize the project ("finalizzze", "prêt à publier", "clean
 
 Nothing is pushed: the push stays your decision.
 
-A `finalizzze.config.json` at the project root sets the profile (`quick`, `standard`, `strict`), the check commands, protected paths and the docs language; the profile rules are in `skills/finalizzze/references/config.md`.
+A `finalizzze.config.json` at the project root sets the profile (`quick`, `standard`, `strict`), the check commands, monorepo `components`, protected paths and the docs language; the profile rules are in `skills/finalizzze/references/config.md`. `quick` limits the phases to the files in `scope` (the diff against the repo base plus the working tree); `strict` requires the complete A-Z evidence sealed by `audit-az seal`.
 
-For CI, ask for a non-interactive run: gates resolve to the safest default (ambiguous files kept, fixes skipped, quarantine never purged, README only drafted in the report) and the report carries the verdict. `core/cli.js verdict --strict` turns it into an exit code (0 `READY`, 1 `BLOCKED`, 3 otherwise).
+For CI, ask for a non-interactive run: gates resolve to the safest default (ambiguous files kept, fixes skipped, quarantine never purged, README only drafted in the report) and the report carries the verdict. `skills/finalizzze/core/cli.js verdict --strict` turns it into an exit code (0 `READY`, 1 `BLOCKED`, 3 otherwise); `docs check --strict` keeps the README honest, and `audit-az seal` refuses an incomplete or non-pass final A-Z phase.
 
 ## Works with
 

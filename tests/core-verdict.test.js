@@ -6,6 +6,16 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { computeVerdict } from '../skills/finalizzze/core/lib/verdict.js';
+import { loadChecklist } from '../skills/finalizzze/core/lib/audit-az.js';
+
+const completeAz = () => {
+  const items = loadChecklist().map((i) => ({ name: i.name, area: i.area, requirement: i.requirement, status: 'pass' }));
+  return {
+    schema: 1,
+    initial: { at: 't', items: items.map((i) => ({ ...i, status: 'pass' })) },
+    final: { at: 't', items },
+  };
+};
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
@@ -53,11 +63,7 @@ test('READY requires the history scan in every profile', () => {
   assert.equal(computeVerdict({ dir: d }).status, 'READY');
   assert.equal(computeVerdict({ dir: d, profile: 'strict' }).status, 'UNVERIFIED', 'strict needs its own evidence');
 
-  write(d, 'audit-az.json', {
-    schema: 1,
-    initial: { at: 't', items: [{ name: 'tree', status: 'pass' }] },
-    final: { at: 't', items: [{ name: 'tree', status: 'pass' }] },
-  });
+  write(d, 'audit-az.json', completeAz());
   write(d, 'release.json', { schema: 1, at: 't', items: [{ name: 'pack', status: 'pass' }] });
   assert.equal(computeVerdict({ dir: d, profile: 'strict' }).status, 'READY');
 });
@@ -95,12 +101,23 @@ test('a check record with no command is UNVERIFIED, never READY', () => {
 
 test('a Baseline check that was not rerun is UNVERIFIED, never READY', () => {
   const d = tmp();
-  write(d, 'checks-baseline.json', checks([cmd({ command: 'npm test' })]));
+  write(d, 'checks-baseline.json', checks([cmd({ command: 'npm test', component: 'packages/web', cwd: 'packages/web' })]));
   write(d, 'checks-current.json', checks([cmd({ command: 'npm run lint' })]));
   write(d, 'secrets.json', secrets());
   const v = computeVerdict({ dir: d });
   assert.equal(v.status, 'UNVERIFIED');
   assert.equal(v.evidence.checks, 'missing');
+  assert.match(v.reasons.join('; '), /packages\/web/);
+});
+
+test('an empty Baseline is UNVERIFIED, never READY', () => {
+  const d = tmp();
+  write(d, 'checks-baseline.json', checks([]));
+  write(d, 'checks-current.json', checks([cmd()]));
+  write(d, 'secrets.json', secrets());
+  const v = computeVerdict({ dir: d });
+  assert.equal(v.status, 'UNVERIFIED');
+  assert.match(v.reasons.join('; '), /no checks|cannot be certified/i);
 });
 
 test('green checks without a Baseline record are UNVERIFIED', () => {

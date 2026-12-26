@@ -10,6 +10,7 @@ import { parseArgs } from './args.js';
 import { compareRecords } from './checks.js';
 import { hashPath, hasSymlinkParent, validateManifest } from './quarantine.js';
 import { PROFILES, loadConfigStrict, resolveProfile } from './config.js';
+import { validateSkeleton } from './audit-az.js';
 
 const RUN_ID_RE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 const RANK = { BLOCKED: 0, UNVERIFIED: 1, NO_REGRESSION: 2, READY: 3 };
@@ -94,8 +95,18 @@ function strictEvidenceIssues(dir) {
   if (!az || az.schema !== 1 || !az.initial || !az.final || !stamp(az.initial) || !stamp(az.final) || !validEvidenceItems(az.initial.items) || !validEvidenceItems(az.final.items)) {
     issues.push('A-Z audit evidence missing or invalid (audit-az.json)');
   } else {
-    const notPass = az.final.items.filter((it) => it.status !== 'pass');
-    if (notPass.length) issues.push(`A-Z final audit: ${notPass.map((it) => `${it.name}=${it.status}`).join(', ')}`);
+    // Reuse the audit-az gate so the verdict cannot accept extras, a shrunk
+    // inventory with stale names, duplicate/non-canonical names, a stale
+    // fingerprint, or a final item without its requirement text.
+    const result = validateSkeleton(az, { requirePass: true });
+    if (!result.ok) {
+      const parts = [];
+      if (result.missing.length) parts.push(`${result.missing.length} required item(s) missing`);
+      if (result.added.length) parts.push(`${result.added.length} extra final item(s)`);
+      if (result.changed.length) parts.push(`${result.changed.length} changed requirement(s)`);
+      if (result.notPass.length) parts.push(`${result.notPass.length} not pass`);
+      issues.push(`A-Z final audit: ${parts.join(', ')} — ${result.problems.slice(0, 3).join('; ')}`);
+    }
   }
   const release = readJson(join(dir, 'release.json'));
   if (!release || release.schema !== 1 || !stamp(release) || !validEvidenceItems(release.items)) {
@@ -124,10 +135,14 @@ export function computeVerdict({ dir = '.finalizzze', profile = 'standard', conf
     reasons.push('no runnable checks recorded');
   } else if (baseline) {
     const cmp = compareRecords(baseline, current);
-    if (cmp.status === 'new-failure') {
+    if (cmp.emptyBaseline) {
+      evidence.checks = 'missing';
+      statuses.push('UNVERIFIED');
+      reasons.push('Baseline has no checks: a green run cannot be certified');
+    } else if (cmp.status === 'new-failure') {
       evidence.checks = 'new-failure';
       statuses.push('BLOCKED');
-      reasons.push(`new failing check: ${cmp.newFailures.map((f) => `${f.command} - ${f.name}`).join('; ')}`);
+      reasons.push(`new failing check: ${cmp.newFailures.map((f) => `${f.command}${f.component ? ` [${f.component}]` : ''} - ${f.name}`).join('; ')}`);
     } else if (cmp.status === 'no-regression') {
       evidence.checks = 'no-regression';
       statuses.push('NO_REGRESSION');
@@ -138,7 +153,8 @@ export function computeVerdict({ dir = '.finalizzze', profile = 'standard', conf
     if (cmp.missing?.length) {
       if (evidence.checks !== 'new-failure') evidence.checks = 'missing';
       statuses.push('UNVERIFIED');
-      reasons.push(`Baseline check(s) not rerun: ${cmp.missing.map((m) => m.command).join(', ')}`);
+      const missingLabel = (m) => `${m.command}${m.component ? ` [${m.component}${m.cwd && m.cwd !== '.' ? ` (${m.cwd})` : ''}]` : m.cwd && m.cwd !== '.' ? ` (${m.cwd})` : ''}`;
+      reasons.push(`Baseline check(s) not rerun: ${cmp.missing.map(missingLabel).join(', ')}`);
     }
   } else {
     statuses.push('UNVERIFIED');

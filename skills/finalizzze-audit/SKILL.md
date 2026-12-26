@@ -35,7 +35,7 @@ Walk the areas below (the full per-area checklist lives in `references/inventory
 
 - **Structure**: top-level layout, parasite files, empty dirs, committed artifacts, suspicious names, huge files.
 - **Git state**: repo present, branch, dirty, untracked, tracked-but-ignored, ignored-but-present, merge markers.
-- **Docs**: README/LICENSE/CHANGELOG/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT present or not; every scattered markdown file as a classification candidate (user doc / design / dev notes); README claims checked against source.
+- **Docs**: README/LICENSE/CHANGELOG/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT present or not; every scattered markdown file as a classification candidate (user doc / design / dev notes); README claims checked against source with the core (`docs check --strict`: relative links, `npm run` scripts, flags of repo-local scripts, path examples); warnings are listed, `--strict` makes them blocking.
 - **Code and deps**: dead-file candidates, unused dependency signals, TODO/FIXME counts, design/debug comments, commented-out code, committed generated files, env files.
 - **Tests and CI**: test files, runner config, CI workflows.
 - **Build health** (next section).
@@ -52,7 +52,7 @@ Run the project's existing checks, as the stack provides them (`npm test`, `pyte
 
 That is the Baseline. It is frozen for the whole run: the final state must either be green, or have no more failures than the Baseline. Never repair the Baseline silently, and never present a pre-existing failure as a new one.
 
-Record it with the core when available: `node <finalizzze-skill-dir>/core/cli.js checks run --out .finalizzze/checks-baseline.json -- <command...>`. Core options always go before `--`; everything after it is the child command. `checks run` only records an execution (it exits 0); the verdict is the certification gate. Use the same form with `--out .finalizzze/checks-current.json` after the last change.
+Record it with the core when available: `node <finalizzze-skill-dir>/core/cli.js checks run --out .finalizzze/checks-baseline.json -- <command...>`. Core options always go before `--`; everything after it is the child command. `checks run` only records an execution (it exits 0); the verdict is the certification gate. When the project has standard entry points, `checks run --detect` derives them from the manifests (npm scripts, Makefile test, pytest, go test, cargo test) and records them with the repo HEAD/dirty state. After the baseline is written, `checks baseline --baseline .finalizzze/checks-baseline.json` says whether it is still fresh: if it is stale (new commits or a dirty tree), report that and ask before re-baselining; the baseline is not repaired silently.
 
 ## Secrets scan
 
@@ -69,6 +69,10 @@ A missing tool is never fatal: write `skipped: <tool> not installed` in the repo
 ## Previous run
 
 If `FINALIZZZE-REPORT.md` or `.finalizzze/` already exists, read it first: append to the existing report, keep the old Baseline if it is still valid, and never overwrite an old quarantine. A previous run's remaining items are audited first, then the full A-Z pass still runs.
+
+## Quick scope
+
+When the profile is `quick`, run `node <finalizzze-skill-dir>/core/cli.js scope --json` before the inventory and limit the plan and the phases to the listed `files`. If `complete` is false because every file is excluded by `ignorePaths`, stop and ask the user: do not fall back to the whole tree, since the exclusion is a policy choice, not a missing base. Only a missing base, no git repository, or a clean empty tree falls back to the whole tree, and say so in the plan. `--all` forces the whole tree (and bypasses `ignorePaths`); `--base REF` overrides the detected base; `--strict-config` makes the core reject any invalid config value, not just `ignorePaths`. `quick` never claims a production certification.
 
 ## Output
 

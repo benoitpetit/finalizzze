@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { buildReport } from '../skills/finalizzze/core/lib/report.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
@@ -102,4 +103,50 @@ test('report survives a symlinked quarantine run directory and flags it', () => 
   assert.equal(rep.quarantine.runs.length, 1);
   assert.match(rep.quarantine.runs[0].error ?? '', /symlink|invalid/);
   assert.equal(rep.verdict.status, 'BLOCKED');
+});
+
+test('buildReport summarises components per path and baseline freshness', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'finalizzze.config.json'), JSON.stringify({
+    profile: 'standard',
+    components: [{ path: 'packages/web' }, { path: 'services/api' }],
+  }, null, 2));
+  const record = (apiExit) => ({
+    schema: 1,
+    createdAt: '2026-12-26T00:00:00Z',
+    repo: { head: null, dirty: null },
+    commands: [
+      { command: 'node -e "process.exit(0)"', cwd: join(d, 'packages/web'), component: 'packages/web', exitCode: 0, failing: [] },
+      { command: 'node -e "process.exit(0)"', cwd: join(d, 'services/api'), component: 'services/api', exitCode: apiExit, failing: apiExit === 0 ? [] : ['boom'] },
+    ],
+  });
+  mkdirSync(join(d, '.finalizzze'), { recursive: true });
+  writeFileSync(join(d, '.finalizzze/checks-baseline.json'), JSON.stringify(record(0), null, 2));
+  writeFileSync(join(d, '.finalizzze/checks-current.json'), JSON.stringify(record(3), null, 2));
+
+  const rep = buildReport({ dir: join(d, '.finalizzze') });
+  assert.equal(rep.componentSummary.length, 2);
+  assert.deepEqual(rep.componentSummary[0], { path: 'packages/web', commands: 1, failing: 0 });
+  assert.deepEqual(rep.componentSummary[1], { path: 'services/api', commands: 1, failing: 1 });
+  assert.equal(rep.baseline.status, 'fresh');
+});
+
+test('report init creates a skeleton and refuses to overwrite an existing report', () => {
+  const d = tmp();
+  writeFileSync(join(d, 'finalizzze.config.json'), JSON.stringify({ profile: 'standard', checks: [] }, null, 2));
+  mkdirSync(join(d, '.finalizzze'), { recursive: true });
+  writeFileSync(join(d, '.finalizzze/checks-baseline.json'), JSON.stringify({ schema: 1, commands: [] }));
+  writeFileSync(join(d, '.finalizzze/checks-current.json'), JSON.stringify({ schema: 1, commands: [] }));
+
+  const out = join(d, 'FINALIZZZE-REPORT.md');
+  const first = spawnSync(process.execPath, [CLI, 'report', 'init', '--md', out], { cwd: d, encoding: 'utf8' });
+  assert.equal(first.status, 0, first.stderr);
+  const content = readFileSync(out, 'utf8');
+  assert.match(content, /# Finalization report/);
+  assert.match(content, /## Verification \(machine\)/);
+  assert.equal(existsSync(out), true);
+
+  const second = spawnSync(process.execPath, [CLI, 'report', 'init', '--md', out], { cwd: d, encoding: 'utf8' });
+  assert.equal(second.status, 2);
+  assert.match(second.stderr, /already exists/);
 });

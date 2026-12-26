@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildReport } from '../skills/finalizzze/core/lib/report.js';
 import { loadChecklist } from '../skills/finalizzze/core/lib/audit-az.js';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-config-'));
+const tmp = () => tempDir('finalizzze-config-');
 const write = (dir, name, value) => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, name), JSON.stringify(value));

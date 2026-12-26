@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync, mkdtempSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BIN = join(ROOT, 'bin/finalizzze.js');
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-npm-'));
+const tmp = () => tempDir('finalizzze-npm-');
 const runBin = (...args) => spawnSync(process.execPath, [BIN, ...args], { encoding: 'utf8' });
 
 test('the bin installs the skills as copies (never links into the npx cache)', () => {

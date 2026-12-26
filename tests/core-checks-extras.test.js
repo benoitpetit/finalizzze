@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { baselineFreshness, detectChecks } from '../skills/finalizzze/core/lib/checks.js';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-checks-'));
+const tmp = () => tempDir('finalizzze-checks-');
 const cli = (cwd, ...args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8' });
 const write = (file, value) => {
   mkdirSync(join(file, '..'), { recursive: true });

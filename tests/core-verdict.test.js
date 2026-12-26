@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, appendFileSync, readFileSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, appendFileSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { computeVerdict } from '../skills/finalizzze/core/lib/verdict.js';
 import { loadChecklist } from '../skills/finalizzze/core/lib/audit-az.js';
+import { tempDir } from './helpers/tmp.js';
 
 const completeAz = () => {
   const items = loadChecklist().map((i) => ({ name: i.name, area: i.area, requirement: i.requirement, status: 'pass' }));
@@ -19,7 +19,7 @@ const completeAz = () => {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-verdict-'));
+const tmp = () => tempDir('finalizzze-verdict-');
 const write = (dir, name, value) => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, name), JSON.stringify(value));

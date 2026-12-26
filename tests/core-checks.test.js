@@ -1,17 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { extractFailing } from '../skills/finalizzze/core/lib/checks.js';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const run = (...args) => spawnSync(process.execPath, [CLI, 'checks', ...args], { encoding: 'utf8' });
 const runIn = (cwd, ...args) => spawnSync(process.execPath, [CLI, 'checks', ...args], { cwd, encoding: 'utf8' });
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-checks-'));
+const tmp = () => tempDir('finalizzze-checks-');
 
 const cmd = (o = {}) => ({
   command: 'npm test', cwd: '.', exitCode: 0, durationMs: 1, outputSha256: 'a', outputTail: '', failing: [], ...o,

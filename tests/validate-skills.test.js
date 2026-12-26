@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { tempDir } from './helpers/tmp.js';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/validate-skills.js', import.meta.url));
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 function fixture(skills) {
-  const root = mkdtempSync(join(tmpdir(), 'finalizzze-'));
+  const root = tempDir('finalizzze-');
   for (const [dir, content] of Object.entries(skills)) {
     mkdirSync(join(root, dir), { recursive: true });
     writeFileSync(join(root, dir, 'SKILL.md'), content);
@@ -65,7 +65,7 @@ test('rejects an empty skills root', () => {
 });
 
 test('rejects a missing default skills root', () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'finalizzze-'));
+  const cwd = tempDir('finalizzze-');
   let r;
   try {
     execFileSync(process.execPath, [SCRIPT], { cwd, encoding: 'utf8' });
@@ -78,7 +78,7 @@ test('rejects a missing default skills root', () => {
 });
 
 test('rejects a nonexistent explicit --root', () => {
-  const missing = join(mkdtempSync(join(tmpdir(), 'finalizzze-')), 'nope');
+  const missing = join(tempDir('finalizzze-'), 'nope');
   const r = run(missing);
   assert.equal(r.code, 1);
   assert.match(r.out, /does not exist/);

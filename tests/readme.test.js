@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync, mkdtempSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -27,7 +27,7 @@ test('README client table matches the installer client registry', () => {
 });
 
 test('README client paths match the installer --list output', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-readme-'));
+  const home = tempDir('finalizzze-readme-');
   const env = {
     ...process.env,
     HOME: home,

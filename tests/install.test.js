@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readdirSync, lstatSync, realpathSync, existsSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readlinkSync, cpSync, utimesSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readdirSync, lstatSync, realpathSync, existsSync, readFileSync, writeFileSync, copyFileSync, symlinkSync, readlinkSync, cpSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(ROOT, 'scripts/install.sh');
@@ -46,7 +46,7 @@ const ALIASES = {
   universal: 'agents',
 };
 
-const dest = () => mkdtempSync(join(tmpdir(), 'finalizzze-install-'));
+const dest = () => tempDir('finalizzze-install-');
 const homeEnv = (home) => ({
   HOME: home,
   HERMES_HOME: join(home, '.hermes'),
@@ -109,7 +109,7 @@ test('a regular file at a skill target is a conflict, with no partial install', 
 
 test('a foreign symlink at a skill target is a conflict without --force', () => {
   const d = dest();
-  const elsewhere = mkdtempSync(join(tmpdir(), 'finalizzze-elsewhere-'));
+  const elsewhere = tempDir('finalizzze-elsewhere-');
   symlinkSync(elsewhere, join(d, 'finalizzze-git'));
   const r = install(['--dest', d]);
   assert.equal(r.status, 1);
@@ -130,7 +130,7 @@ test('--help lists the installer options', () => {
 });
 
 test('--list shows supported clients and detection', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   mkdirSync(join(home, '.config/opencode'), { recursive: true });
   mkdirSync(join(home, '.codex'), { recursive: true });
   const r = install(['--list'], { env: homeEnv(home) });
@@ -144,7 +144,7 @@ test('--list shows supported clients and detection', () => {
 });
 
 test('--dry-run writes nothing', () => {
-  const parent = mkdtempSync(join(tmpdir(), 'finalizzze-dry-'));
+  const parent = tempDir('finalizzze-dry-');
   const d = join(parent, 'dest');
   const r = install(['--dest', d, '--dry-run']);
   assert.equal(r.status, 0, r.stderr);
@@ -154,7 +154,7 @@ test('--dry-run writes nothing', () => {
 });
 
 test('refuses an incomplete skill set before creating the destination', () => {
-  const root = mkdtempSync(join(tmpdir(), 'finalizzze-bad-'));
+  const root = tempDir('finalizzze-bad-');
   mkdirSync(join(root, 'skills', 'good'), { recursive: true });
   mkdirSync(join(root, 'skills', 'broken'), { recursive: true });
   mkdirSync(join(root, 'scripts'), { recursive: true });
@@ -180,7 +180,7 @@ test('checks every destination before changing anything', () => {
 });
 
 test('leaves every destination untouched when one target conflicts', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   mkdirSync(join(home, '.config/opencode/skills/finalizzze'), { recursive: true });
   writeFileSync(join(home, '.config/opencode/skills/finalizzze/keep.txt'), 'important');
   mkdirSync(join(home, '.claude/skills'), { recursive: true });
@@ -213,7 +213,7 @@ test('reports an already complete install without changing it', () => {
 });
 
 test('auto-detects every installed client', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   const markers = ['.config/opencode', '.claude', '.codex', '.cursor', '.pi/agent', '.hermes', '.copilot', '.gemini', '.config/goose', '.roo', '.kiro', '.factory', '.junie', '.letta', '.vibe', '.tabnine', '.openhands', '.openclaw'];
   for (const dir of markers) mkdirSync(join(home, dir), { recursive: true });
 
@@ -225,7 +225,7 @@ test('auto-detects every installed client', () => {
 });
 
 test('auto-detects desktop-only installs', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   mkdirSync(join(home, '.config/ai.opencode.desktop'), { recursive: true });
   mkdirSync(join(home, '.config/Codex'), { recursive: true });
 
@@ -236,7 +236,7 @@ test('auto-detects desktop-only installs', () => {
 });
 
 test('auto defaults to the shared ~/.agents/skills when no client is detected', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   const r = install([], { env: homeEnv(home) });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(lstatSync(join(home, '.agents/skills/finalizzze')).isSymbolicLink());
@@ -246,7 +246,7 @@ test('auto defaults to the shared ~/.agents/skills when no client is detected', 
 });
 
 test('--agents all installs into every supported client', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   const r = install(['--agents', 'all'], { env: homeEnv(home) });
   assert.equal(r.status, 0, r.stderr);
   for (const rel of UNIQUE_DIRS) {
@@ -255,7 +255,7 @@ test('--agents all installs into every supported client', () => {
 });
 
 test('--all is the same as --agents all', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   const r = install(['--all'], { env: homeEnv(home) });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(lstatSync(join(home, '.claude/skills/finalizzze')).isSymbolicLink());
@@ -264,7 +264,7 @@ test('--all is the same as --agents all', () => {
 
 for (const [client, rel] of Object.entries(CLIENTS)) {
   test(`--agents ${client} installs into ${rel}`, () => {
-    const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+    const home = tempDir('finalizzze-home-');
     const r = install(['--agents', client], { env: homeEnv(home) });
     assert.equal(r.status, 0, r.stderr);
     assert.ok(lstatSync(join(home, rel, 'finalizzze')).isSymbolicLink(), `${client} should install into ${rel}`);
@@ -273,7 +273,7 @@ for (const [client, rel] of Object.entries(CLIENTS)) {
 
 for (const [alias, client] of Object.entries(ALIASES)) {
   test(`alias ${alias} maps to ${client}`, () => {
-    const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+    const home = tempDir('finalizzze-home-');
     const r = install(['--agents', alias], { env: homeEnv(home) });
     assert.equal(r.status, 0, r.stderr);
     assert.ok(lstatSync(join(home, CLIENTS[client], 'finalizzze')).isSymbolicLink());
@@ -281,14 +281,14 @@ for (const [alias, client] of Object.entries(ALIASES)) {
 }
 
 test('--agents claude-desktop points to --bundle', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   const r = install(['--agents', 'claude-desktop'], { env: homeEnv(home) });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--bundle/);
 });
 
 test('--agents selects a subset', () => {
-  const home = mkdtempSync(join(tmpdir(), 'finalizzze-home-'));
+  const home = tempDir('finalizzze-home-');
   const r = install(['--agents', 'opencode,claude'], { env: homeEnv(home) });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(lstatSync(join(home, '.config/opencode/skills/finalizzze')).isSymbolicLink());
@@ -327,7 +327,7 @@ test('copy mode is idempotent', () => {
 });
 
 test('--bundle writes Claude Desktop and claude.ai upload ZIPs', () => {
-  const parent = mkdtempSync(join(tmpdir(), 'finalizzze-bundle-'));
+  const parent = tempDir('finalizzze-bundle-');
   const out = join(parent, 'out');
   const r = install(['--bundle', out]);
   assert.equal(r.status, 0, r.stderr);
@@ -347,7 +347,7 @@ test('--bundle writes Claude Desktop and claude.ai upload ZIPs', () => {
 });
 
 test('--bundle cannot be combined with install options', () => {
-  const parent = mkdtempSync(join(tmpdir(), 'finalizzze-bundle-'));
+  const parent = tempDir('finalizzze-bundle-');
   const r = install(['--bundle', join(parent, 'out'), '--copy']);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /cannot be combined/);
@@ -361,14 +361,14 @@ test('--version matches package.json and the Claude plugin bundle', () => {
   assert.equal(r.status, 0);
   assert.match(r.stdout, new RegExp(pkg.version.replace(/\./g, '\\.')));
 
-  const out = join(mkdtempSync(join(tmpdir(), 'finalizzze-bundle-')), 'out');
+  const out = join(tempDir('finalizzze-bundle-'), 'out');
   assert.equal(install(['--bundle', out]).status, 0);
   const plugin = spawnSync('unzip', ['-p', join(out, 'finalizzze-plugin.zip'), '.claude-plugin/plugin.json'], { encoding: 'utf8' });
   assert.equal(JSON.parse(plugin.stdout).version, pkg.version);
 });
 
 test('--bundle is reproducible with SOURCE_DATE_EPOCH', () => {
-  const clone = mkdtempSync(join(tmpdir(), 'finalizzze-clone-'));
+  const clone = tempDir('finalizzze-clone-');
   cpSync(join(ROOT, 'skills'), join(clone, 'skills'), { recursive: true });
   cpSync(join(ROOT, 'scripts'), join(clone, 'scripts'), { recursive: true });
   cpSync(join(ROOT, 'package.json'), join(clone, 'package.json'));
@@ -378,7 +378,7 @@ test('--bundle is reproducible with SOURCE_DATE_EPOCH', () => {
     const r = spawnSync('bash', [join(clone, 'scripts/install.sh'), '--bundle', out], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
   };
-  const outs = [0, 1].map(() => join(mkdtempSync(join(tmpdir(), 'finalizzze-bundle-')), 'out'));
+  const outs = [0, 1].map(() => join(tempDir('finalizzze-bundle-'), 'out'));
   bundle(outs[0]);
   // A different mtime must not change the archive when SOURCE_DATE_EPOCH is set.
   const file = join(clone, 'skills/finalizzze/SKILL.md');
@@ -393,7 +393,7 @@ test('--bundle is reproducible with SOURCE_DATE_EPOCH', () => {
 
 test('runs from any working directory', () => {
   const d = dest();
-  const cwd = mkdtempSync(join(tmpdir(), 'finalizzze-cwd-'));
+  const cwd = tempDir('finalizzze-cwd-');
   const r = spawnSync('bash', [SCRIPT, '--dest', d], { encoding: 'utf8', cwd });
   assert.equal(r.status, 0, r.stderr);
 });

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, chmodSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync, chmodSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
@@ -15,7 +15,7 @@ const run = (...args) => spawnSync(process.execPath, [CLI, 'secret-scan', ...arg
 const FAKE_GITHUB = 'ghp_' + 'a1B2c3D4'.repeat(5);
 const FAKE_AWS = 'AKIA' + 'ABCDEFGHIJKLMNOP';
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-secret-'));
+const tmp = () => tempDir('finalizzze-secret-');
 const git = (dir, ...args) => {
   const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
@@ -103,7 +103,7 @@ test('--history outside a git repository is a usage error', () => {
 });
 
 const fakeTool = (name, body) => {
-  const bin = mkdtempSync(join(tmpdir(), 'finalizzze-bin-'));
+  const bin = tempDir('finalizzze-bin-');
   writeFileSync(join(bin, name), body, { mode: 0o755 });
   return bin;
 };
@@ -271,7 +271,7 @@ const initCleanRepo = () => {
 
 test('gitleaks is called with the supported dir and git commands, never detect', () => {
   const d = initCleanRepo();
-  const bin = mkdtempSync(join(tmpdir(), 'finalizzze-bin-'));
+  const bin = tempDir('finalizzze-bin-');
   const log = join(bin, 'calls.log');
   writeFileSync(
     join(bin, 'gitleaks'),

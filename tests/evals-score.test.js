@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -9,12 +8,13 @@ import { scoreFixture } from '../evals/score.js';
 import { validateEvals } from '../evals/validate.js';
 import { materialize } from '../evals/materialize.js';
 import { hashPath } from '../skills/finalizzze/core/lib/quarantine.js';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const sha = (p) => hashPath(p).sha256;
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-evals-'));
+const tmp = () => tempDir('finalizzze-evals-');
 const fixtureDir = (expected) => {
   const d = tmp();
   writeFileSync(join(d, 'expected.json'), JSON.stringify(expected));

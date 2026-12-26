@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync, symlinkSync, readlinkSync, lstatSync, realpathSync, renameSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync, symlinkSync, readlinkSync, lstatSync, realpathSync, renameSync } from 'node:fs';
 import * as quarantineCore from '../skills/finalizzze/core/lib/quarantine.js';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-q-'));
+const tmp = () => tempDir('finalizzze-q-');
 const run = (dir, ...args) => spawnSync(process.execPath, [CLI, 'quarantine', ...args], { cwd: dir, encoding: 'utf8' });
 const RUN_ID = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-f]{4}$/;
 

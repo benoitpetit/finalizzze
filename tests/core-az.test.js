@@ -1,17 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { loadChecklist, parseInventory, slug } from '../skills/finalizzze/core/lib/audit-az.js';
+import { tempDir } from './helpers/tmp.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'skills/finalizzze/core/cli.js');
 const INVENTORY = join(ROOT, 'skills/finalizzze-audit/references/inventory.md');
-const tmp = () => mkdtempSync(join(tmpdir(), 'finalizzze-az-'));
+const tmp = () => tempDir('finalizzze-az-');
 const cli = (cwd, ...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: cwd, encoding: 'utf8' });
 const writeJson = (file, value) => {
   mkdirSync(join(file, '..'), { recursive: true });

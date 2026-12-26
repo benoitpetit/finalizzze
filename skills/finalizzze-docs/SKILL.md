@@ -49,6 +49,16 @@ Do not eyeball coverage when the repo has registries, manifests, or scripts. Run
 - Unverifiable claim → removed, not kept "because it was there before". Missing feature → documented only if it works. Record how many claims were checked in the report's Verification section.
 - If tests or capability checks assert README content (tool-name coverage, counts, a contract row), keep a collapsed index or a minimal contract row when moving a table out, and run those checks before committing; moving the table alone can break them.
 
+For a repo-wide docs-to-source audit, use this order:
+
+1. Treat the canonical registry/schema as the source of truth; compare tool/command sets, not prose. Keep prompts, MCP resources, and CLI commands in separate sets so a prompt name is never reported as a missing tool.
+2. Check each operation's schema and handler separately. A combined "import/export bounded" claim is suspect when only imports have an item cap; inspect defaults, maxima, units, and file-write side effects for each side.
+3. Sweep env vars in both directions, then classify them as user-facing runtime config versus installer/check/test overrides. Document the former; do not force internal overrides into user docs.
+4. Verify flags from the parser or `--help`, paths with `test -e`, and relative links; a documented flag the parser rejects is a defect even if the prose sounds plausible.
+5. Report file:line, source evidence, and proposed wording. An audit request asks for findings, not blanket edit approval: apply user-facing doc changes only on explicit go-ahead unless the user asked for a correction.
+
+Pitfalls: a prompt/resource name is not a tool; "import/export" is not one contract; a public env var and a test override can share a prefix; a doc can be true for one command and false for its sibling; a green coverage check does not prove every documented limit.
+
 ## README length and legibility
 
 The README is a front door, not the manual. If it carries more than the first screen of setup, usage, and troubleshooting, move depth to `docs/` and keep the README skimmable. Use one guide per topic and do not duplicate long commands across README/docs. When moving content, check every relative link/anchor and any test/capability check that asserts README text or a table; update the check or keep a minimal contract row rather than breaking it.

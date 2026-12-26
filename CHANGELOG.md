@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-26
+
+### Fixed
+
+- Tests no longer leak `finalizzze-*` temporary directories into the OS temp directory: a shared helper removes them when a test file exits cleanly, and keeps them (printing their paths) when tests fail or `FINALIZZZE_KEEP_TMP=1` is set.
+
 ## [2.4.0] - 2026-12-26
 
 ### Fixed

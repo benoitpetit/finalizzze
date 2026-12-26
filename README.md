@@ -3,6 +3,7 @@
 ![finalizzze — From vibe to release. A repository refinery for AI coding agents.](assets/brand/readme-banner.webp)
 
 [![npm](https://img.shields.io/npm/v/finalizzze.svg)](https://www.npmjs.com/package/finalizzze)
+[![skills.sh](https://skills.sh/b/benoitpetit/finalizzze)](https://skills.sh/benoitpetit/finalizzze)
 
 A suite of skills for AI coding agents that finalizes a repository before its first public push or a production cut: it cleans the structure, the code and the docs, rewrites the README for end users, sets up the essential files and leaves a verified report behind.
 
@@ -31,6 +32,14 @@ npm i -g finalizzze     # or install it globally, then: finalizzze --all
 ```
 
 The npm path copies the skills (a stable snapshot); the git clone symlinks them so updates are picked up immediately.
+
+Or directly with the [skills CLI](https://github.com/vercel-labs/skills) (the CLI behind skills.sh):
+
+```bash
+npx skills add benoitpetit/finalizzze
+```
+
+It installs every skill into the detected agents; use `-s finalizzze-audit` for one skill, `-a '*'` for all, and `-l` to list what the repository publishes before installing anything. The registry page is populated by install telemetry, so a brand-new repository may take a little time to appear there - the CLI works from GitHub immediately.
 
 The installer validates the suite when Node is available, detects the AI clients installed on the machine, and installs all seven skills into each one. Supported clients:
 

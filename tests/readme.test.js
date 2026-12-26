@@ -121,6 +121,12 @@ test('README documents the ecosystem integrations', () => {
   }
 });
 
+test('README documents the skills CLI install and the skills.sh badge', () => {
+  assert.match(readme, /npx skills add benoitpetit\/finalizzze/);
+  assert.match(readme, /skills\.sh\/b\/benoitpetit\/finalizzze/);
+  assert.match(readme, /COMPATIBILITY\.md/);
+});
+
 test('CI and release pin actions, use least privilege and run evals and pack checks', () => {
   const ci = read('.github/workflows/ci.yml');
   const release = read('.github/workflows/release.yml');

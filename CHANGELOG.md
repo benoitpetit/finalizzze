@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/) - this project adheres t
 
 ## [Unreleased]
 
+### Fixed
+
+- `finalizzze-git` was skipped by the skills CLI/skills.sh because its frontmatter description contained an unquoted `: ` (invalid YAML). The description is quoted, and `scripts/validate-skills.js` now rejects that pattern instead of letting a skill disappear at install time.
+- `npm test` failed under npm 12+ (whose `npm pack --json` prints an object instead of an array); the package-contents test now accepts both shapes, so the Node 26 CI leg is green.
+
+### Added
+
+- README documents the skills CLI install path (`npx skills add benoitpetit/finalizzze`) and carries a skills.sh badge; COMPATIBILITY.md records the CLI verification (7/7 skills, 0 skipped).
+
 ## [2.3.0] - 2026-12-23
 
 ### Added

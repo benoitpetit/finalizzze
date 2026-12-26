@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/validate-skills.js', import.meta.url));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 function fixture(skills) {
   const root = mkdtempSync(join(tmpdir(), 'finalizzze-'));
@@ -35,6 +36,22 @@ test('rejects a description without "Use when"', () => {
   const r = run(fixture({ 'my-skill': '---\nname: my-skill\ndescription: Does a thing.\n---\n\n# Body\n' }));
   assert.equal(r.code, 1);
   assert.match(r.out, /FAIL my-skill: description/);
+});
+
+test('rejects an unquoted description containing ": " (YAML would nest it)', () => {
+  const r = run(fixture({ 'my-skill': '---\nname: my-skill\ndescription: Git hygiene: before a push. Use when needed.\n---\n\n# Body\n' }));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /quoted/);
+});
+
+test('accepts a quoted description containing ": "', () => {
+  const r = run(fixture({ 'my-skill': '---\nname: my-skill\ndescription: "Git hygiene: before a push. Use when needed."\n---\n\n# Body\n' }));
+  assert.equal(r.code, 0);
+});
+
+test('accepts every bundled skill', () => {
+  const r = run(join(ROOT, 'skills'));
+  assert.equal(r.code, 0, r.out);
 });
 test('rejects a skill without frontmatter', () => {
   const r = run(fixture({ 'my-skill': '# just a body\n' }));

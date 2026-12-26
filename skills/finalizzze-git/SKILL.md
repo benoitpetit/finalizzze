@@ -1,6 +1,6 @@
 ---
 name: finalizzze-git
-description: Git hygiene before a public push: ignore rules, untracking, attributes and commit organization. Use when the finalizzze run needs its git phase, or to prepare a clean branch for a first public push.
+description: "Git hygiene before a public push: ignore rules, untracking, attributes and commit organization. Use when the finalizzze run needs its git phase, or to prepare a clean branch for a first public push."
 ---
 
 # finalizzze-git

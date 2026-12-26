@@ -37,6 +37,14 @@ for (const dir of entries) {
   const name = fm.match(/^name:\s*(.+?)\s*$/m)?.[1] ?? '';
   const desc = fm.match(/^description:\s*(.+?)\s*$/m)?.[1] ?? '';
 
+  // A plain YAML scalar cannot contain ": " - it would start a nested mapping and
+  // the skills CLI/skills.sh would skip the whole skill. Quote the description.
+  const descLine = fm.split('\n').find((l) => /^description:\s*/.test(l)) ?? '';
+  const rawDesc = descLine.slice(descLine.indexOf(':') + 1).trim();
+  if (desc && !/^["']/.test(rawDesc) && rawDesc.includes(': ')) {
+    fail('description contains ": " unquoted (YAML reads it as a nested mapping and the skill is skipped); wrap it in quotes');
+  }
+
   if (name !== dir) fail(`name "${name}" does not match directory "${dir}"`);
   if (!desc) fail('description missing (single line required)');
   else if (desc.length > 1024) fail(`description is ${desc.length} chars (max 1024)`);
